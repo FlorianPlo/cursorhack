@@ -1,4 +1,5 @@
 import type { Deal } from '../deals'
+import { getPerson } from '../person'
 
 export interface TalkSession {
   server_url: string
@@ -12,7 +13,7 @@ export class TalkError extends Error {}
 const FALLBACK_MESSAGE = "Lumpi couldn't pick up. Try again in a moment."
 
 /** Any answer that isn't JSON (index.html from static hosting, a proxy's error page) reads as null. */
-async function requestJson(url: string, init: RequestInit, timeoutMs: number, signal?: AbortSignal) {
+export async function requestJson(url: string, init: RequestInit, timeoutMs: number, signal?: AbortSignal) {
   const ctrl = new AbortController()
   const abort = () => ctrl.abort()
   const timer = setTimeout(abort, timeoutMs)
@@ -25,6 +26,12 @@ async function requestJson(url: string, init: RequestInit, timeoutMs: number, si
     clearTimeout(timer)
     signal?.removeEventListener('abort', abort)
   }
+}
+
+/** The text the server wrote for the user, if there is one. */
+export function serverMessage(body: Record<string, unknown> | null): string | null {
+  const message = body?.message
+  return typeof message === 'string' && message.trim() ? message : null
 }
 
 export async function getTalkAvailable(signal?: AbortSignal): Promise<boolean> {
@@ -40,7 +47,7 @@ export async function createTalkSession(deals: Deal[], signal?: AbortSignal): Pr
   const init = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ deals }),
+    body: JSON.stringify({ deals, person: getPerson() }),
   }
   let answer: Awaited<ReturnType<typeof requestJson>>
   try {
@@ -49,10 +56,7 @@ export async function createTalkSession(deals: Deal[], signal?: AbortSignal): Pr
     throw new TalkError('No connection to Lumpi. Check your internet and try again.')
   }
   const { ok, body } = answer
-  if (!ok || !body) {
-    const message = body?.message
-    throw new TalkError(typeof message === 'string' && message.trim() ? message : FALLBACK_MESSAGE)
-  }
+  if (!ok || !body) throw new TalkError(serverMessage(body) ?? FALLBACK_MESSAGE)
   const { server_url, participant_token, max_minutes } = body
   if (typeof server_url !== 'string' || typeof participant_token !== 'string' || typeof max_minutes !== 'number') {
     throw new TalkError(FALLBACK_MESSAGE)

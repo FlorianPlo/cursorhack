@@ -3,6 +3,7 @@ import { getTalkAvailable } from '../talk/api'
 import type { Call, CallState, Preview } from '../talk/call'
 import { useCallState } from '../talk/useTalk'
 import type { Deal } from '../deals'
+import type { LumpiMemory } from '../talk/useMemory'
 import { Card } from './Card'
 import { callAnnouncement, callStatus, isInCall, timeLeft } from './petLook'
 
@@ -17,7 +18,18 @@ export function LockedTalkCard() {
   )
 }
 
-export function TalkCard({ call, deals }: { call: Call; deals: Deal[] }) {
+interface TalkCardProps {
+  call: Call
+  deals: Deal[]
+  /** What Lumpi opens with: how the body is, or the plan that is due. */
+  lead: string
+  /** Whether the lead asks about a plan. That stays worth asking after a call. */
+  isPlanDue: boolean
+  /** Only for the owner of the phone, the only one Lumpi can ring. */
+  phone: Pick<LumpiMemory, 'isRinging' | 'callPhone'> | null
+}
+
+export function TalkCard({ call, deals, lead, isPlanDue, phone }: TalkCardProps) {
   const state = useCallState(call)
   /** Null until the first answer. */
   const [available, setAvailable] = useState<boolean | null>(null)
@@ -61,14 +73,10 @@ export function TalkCard({ call, deals }: { call: Call; deals: Deal[] }) {
     )
   }
 
-  const startLabel = state.phase === 'error' ? 'Try again' : state.phase === 'ended' ? 'Talk again' : 'Talk to Lumpi'
+  const startLabel = state.phase === 'error' ? 'Try again' : state.phase === 'ended' ? 'Talk again' : 'Talk now'
 
   return (
     <Card id="talk" title="Talk to Lumpi" className={`card--talk ${inCall ? 'card--in-call' : ''}`}>
-      {state.phase === 'idle' && (
-        <p className="muted">Ask why you feel tired, or strike a deal: sleep in on Saturday if you hit your steps today.</p>
-      )}
-
       <span className="visually-hidden" role="status">
         {callAnnouncement(state)}
       </span>
@@ -78,6 +86,8 @@ export function TalkCard({ call, deals }: { call: Call; deals: Deal[] }) {
           <span className={state.phase === 'error' ? 'bad' : undefined}>{callStatus(state)}</span>
         </p>
       )}
+
+      {(state.phase === 'idle' || (isPlanDue && !inCall)) && <p className="talk__lead">{lead}</p>}
 
       <button
         className={`btn talk__main ${inCall ? 'btn--end' : 'btn--primary'}`}
@@ -89,6 +99,8 @@ export function TalkCard({ call, deals }: { call: Call; deals: Deal[] }) {
         {inCall ? (state.phase === 'live' ? 'End call' : 'Cancel') : startLabel}
       </button>
 
+      {phone && !inCall && <PhoneButton {...phone} />}
+
       {state.phase === 'live' && <CallControls call={call} state={state} />}
 
       {!inCall && (
@@ -99,6 +111,31 @@ export function TalkCard({ call, deals }: { call: Call; deals: Deal[] }) {
 
       {(state.phase === 'live' || state.turns.length > 0) && <Transcript turns={state.turns} />}
     </Card>
+  )
+}
+
+function PhoneButton({ isRinging, callPhone }: Pick<LumpiMemory, 'isRinging' | 'callPhone'>) {
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const busy = asking || isRinging
+
+  async function ring() {
+    if (busy) return
+    setAsking(true)
+    setError(null)
+    await callPhone().catch((err: Error) => setError(err.message))
+    setAsking(false)
+  }
+
+  return (
+    <>
+      <button className="btn btn--ghost" type="button" aria-disabled={busy} onClick={ring}>
+        Call my phone
+      </button>
+      <p className={`hint ${error ? 'bad' : ''}`} role="status" hidden={!busy && !error}>
+        {error ?? (busy ? 'Ringing your phone…' : '')}
+      </p>
+    </>
   )
 }
 

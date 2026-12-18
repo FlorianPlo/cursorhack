@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from aiohttp import web
@@ -11,7 +12,7 @@ from fakes import CALLER, JobContext, Percept, Room
 from livekit import rtc
 from livekit.plugins.mazed.realtime import realtime_model
 
-from lumpi import worker
+from lumpi import coach, health, store, worker
 from lumpi.deals import parse_deal, parse_deals, to_metadata
 
 pytestmark = pytest.mark.usefixtures("keys")
@@ -64,7 +65,7 @@ async def test_call_from_greeting_to_sealed_deal(room, percept):
     assert percept.config["voice"] == "sophie"
     assert percept.config["participant_identity"] == CALLER
     assert "Lumpi" in percept.config["keyterms"]
-    assert "You feel rough" in percept.config["instructions"]  # the demo pet is sick
+    assert "You are their own body" in percept.config["instructions"]
     tools = {tool["name"]: tool["parameters"] for tool in percept.config["tools"]}
     assert set(tools) == {
         "get_overview",
@@ -73,10 +74,13 @@ async def test_call_from_greeting_to_sealed_deal(room, percept):
         "get_deal_range",
         "seal_deal",
         "show_card",
+        "make_plan",
+        "settle_plan",
+        "end_call",
     }
     assert set(tools["seal_deal"]["required"]) == {"metric", "target", "when", "reward"}
     assert "4.1 hours" in percept.requests[0]["instructions"]
-    assert "They kept it" in percept.requests[0]["instructions"]
+    assert "they kept it" in percept.requests[0]["instructions"]
 
     agent = room.local_participant
     await until(lambda: agent.transcripts and agent.transcripts[0].closing)
@@ -191,7 +195,8 @@ async def test_interrupting_the_goodbye_gives_the_rest_of_the_time(room, percept
     ctx = JobContext(room)
     call = asyncio.create_task(worker.entrypoint(ctx))
     await until(lambda: room.local_participant.states.count("speaking") == 2)
-    percept.event(type="user_speech_started")
+    await percept.yield_floor()
+    percept.event(type="user_transcript", text="One more thing", final=False)
     await asyncio.wait_for(call, 10)
     assert loop.time() - started >= 3
     assert ctx.events == [{"type": "ended", "reason": "time_limit"}]
@@ -244,24 +249,119 @@ async def test_a_sentence_lost_to_the_network_is_said_again(room, percept):
     await hang_up(ctx, call)
 
 
-async def test_a_cough_does_not_cost_the_greeting(room, percept, monkeypatch):
-    monkeypatch.setattr(worker, "GREETING_PAUSE", 0.1)
-    agent, answer = room.local_participant, percept._on_control
-
-    def cough(message):
-        if message["type"] != "generate_reply":
-            return answer(message)
-        agent.on_control = answer
-        percept.event(type="user_speech_started")
-        asyncio.get_running_loop().call_later(
-            0.2, lambda: percept.event(type="user_speech_stopped")
-        )
-
-    agent.on_control = cough
+async def test_a_cough_does_not_cut_lumpi_off(room, percept):
     ctx = JobContext(room)
     call = asyncio.create_task(worker.entrypoint(ctx))
-    await until(lambda: "speaking" in agent.states)
-    assert "Start the call" in percept.requests[0]["instructions"]
+    agent = room.local_participant
+    await until(lambda: agent.states[-2:] == ["speaking", "listening"])
+    percept.seconds = 1
+    percept.say("We should lie down.")
+    await until(lambda: agent.states[-1] == "speaking")
+    percept.event(type="user_speech_started")
+    await percept.yield_floor()
+    percept.event(type="user_transcript", text="Mhm.", final=True)
+    await until(lambda: agent.states[-1] == "listening")
+    assert percept.played[-1]["interrupted"] is False
+    await hang_up(ctx, call)
+
+
+@pytest.mark.parametrize(
+    ("text", "nod"),
+    [
+        ("Mhm.", True),
+        ("Okay, yeah", True),
+        ("", True),
+        ("No.", False),
+        ("Okay, but not today", False),
+    ],
+)
+def test_what_counts_as_a_nod(text, nod):
+    assert worker.is_nod(text) is nod
+
+
+@pytest.mark.parametrize(
+    ("hour", "offer"), [(9, "nap at 1:00 pm"), (14, "nap at 2:30 pm"), (20, "in bed by")]
+)
+def test_the_first_offer_fits_the_time_of_day(hour, offer):
+    now = datetime(2026, 12, 18, hour, 10, tzinfo=UTC)
+    assert offer in coach.proposal(health.load(), now)
+
+
+async def test_a_real_objection_stops_lumpi(room, percept):
+    ctx = JobContext(room)
+    call = asyncio.create_task(worker.entrypoint(ctx))
+    agent = room.local_participant
+    await until(lambda: agent.states[-2:] == ["speaking", "listening"])
+    percept.seconds = 3
+    percept.say("We should lie down for twenty minutes.")
+    await until(lambda: agent.states[-1] == "speaking")
+    await percept.yield_floor()
+    percept.event(type="user_transcript", text="Wait, I can't", final=False)
+    await until(lambda: percept.played and percept.played[-1]["interrupted"])
+    assert percept.played[-1]["position"] < 2
+    await hang_up(ctx, call)
+
+
+ME = "person-0123456789abcdef"
+
+
+def remembered(channel="web", reason="user", **more):
+    return to_metadata([], person=ME, call_id="call-1", channel=channel, reason=reason, **more)
+
+
+async def test_a_plan_is_saved_and_lumpi_hangs_up_itself(room, percept, monkeypatch):
+    monkeypatch.setattr(worker, "SILENCE", 0.2)
+    ctx = JobContext(room, remembered())
+    call = asyncio.create_task(worker.entrypoint(ctx))
+    await percept.replied.wait()
+    saved = await percept.call_tool("make_plan", what="20 minute nap at 14:00", check_in_minutes=60)
+    assert json.loads(saved["output"])["saved"]
+    assert ctx.events[-1]["plan"]["what"] == "20 minute nap at 14:00"
+    await percept.call_tool("end_call", summary="Drained. We agreed on a nap.")
+    await asyncio.wait_for(call, 10)
+
+    assert_hung_up(ctx)
+    assert ctx.events[-1] == {"type": "ended", "reason": "finished"}
+    [plan] = store.open_plans(ME)
+    assert plan.call_id == "call-1"
+    [done] = store.recent_calls(ME)
+    assert (done.outcome, done.summary) == ("done", "Drained. We agreed on a nap.")
+
+
+async def test_the_phone_rings_about_the_plan(room, percept, phone_keys):
+    first = store.start_call(ME, "web", "user")
+    plan = store.add_plan(ME, first, "nap at 14:00", datetime.now(UTC) - timedelta(minutes=5))
+    store.start_call(ME, "phone", "follow_up", "call-1", plan_id=plan.id)
+    ctx = JobContext(room, remembered("phone", "follow_up", plan_id=plan.id), caller=False)
+    call = asyncio.create_task(worker.entrypoint(ctx))
+    await percept.replied.wait()
+
+    assert ctx.dialled[0].sip_call_to == phone_keys["LUMPI_PHONE_NUMBER"]
+    assert percept.config["participant_identity"] == worker.PHONE
+    assert "nap at 14:00" in percept.requests[0]["instructions"]
+    assert not (await percept.call_tool("settle_plan", plan_id=plan.id, done=True))["error"]
+    assert store.open_plans(ME) == []
+    room.leave(worker.PHONE)
+    await asyncio.wait_for(call, 10)
+    assert store.recent_calls(ME)[0].outcome == "done"
+    assert ctx.events == []
+
+
+async def test_nobody_picks_up_the_phone(room, percept):
+    store.start_call(ME, "phone", "drained", "call-1")
+    ctx = JobContext(room, remembered("phone", "drained"), caller=False)
+    ctx.pick_up = False
+    await run(ctx)
+    assert percept.config is None  # Percept-1 was never started, so it costs nothing
+    assert store.recent_calls(ME)[0].outcome == "no_answer"
+
+
+async def test_a_broken_memory_does_not_stop_the_call(room, percept, monkeypatch):
+    monkeypatch.setenv("LUMPI_DB", "/nowhere/lumpi.db")
+    ctx = JobContext(room, remembered())
+    call = asyncio.create_task(worker.entrypoint(ctx))
+    await percept.replied.wait()
+    assert (await percept.call_tool("make_plan", what="nap", check_in_minutes=60))["error"]
     await hang_up(ctx, call)
 
 
@@ -305,4 +405,4 @@ async def test_a_redeploy_still_deletes_the_room(room, percept):
 
 @pytest.mark.parametrize("metadata", ["", "{", "null", '{"deals": [{"id": 1}]}'])
 def test_bad_metadata_is_ignored(metadata):
-    assert worker.past_deals(metadata) == []
+    assert worker.known_deals(metadata, worker.call_info(metadata)) == []

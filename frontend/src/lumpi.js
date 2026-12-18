@@ -1,5 +1,6 @@
 // Lumpi, the pet. No dependencies, no DOM needed except for evolve().
 //   drawLumpi({ stage: 0..3, mood, growth: 0..1 }) -> SVG string
+//     face: draws another mood's face on the same body, like a sleeping Lumpi that answers a call
 //   grow(days, score?) -> one entry per day: { score, gained, points, stage, growth, mood }
 //   The dashboard passes its own scorer (score.ts); without one, scoreDay below is used.
 // Points only ever go up, so Lumpi never de-evolves. Bad days show in the mood.
@@ -49,6 +50,7 @@ export function grow(days, scoreOf) {
 }
 
 // ---------- drawing ----------
+// .lp-ring (signal around the antenna) and .lp-talk (open mouth) are hidden. The page shows them during a call.
 // Same look as the dashboard pet (frontend/src/components/Pet.tsx): no outlines, one body
 // colour per mood, ink face, antenna. Form one is that pet, only smaller. Same 200x200 box.
 
@@ -70,7 +72,8 @@ const heart = (x, y, fill) => shape(`M${x} ${y + 12}C${x - 21} ${y - 2} ${x - 12
 const antenna = (x, y, dx, dy, r, color, mood) => {
   const limp = mood === 'tired' || mood === 'sick'
   const ex = limp ? x + (dx < 0 ? -1 : 1) * (Math.abs(dx) + 16) : x + dx, ey = limp ? y + dy * .5 : y + dy
-  return line(`M${x} ${y}C${x} ${y + dy * .55} ${(x + ex) / 2} ${limp ? y + dy : ey + 4} ${ex} ${ey}`, color, 5) + oval(ex, ey, r, r, color)
+  return line(`M${x} ${y}C${x} ${y + dy * .55} ${(x + ex) / 2} ${limp ? y + dy : ey + 4} ${ex} ${ey}`, color, 5) + oval(ex, ey, r, r, color) +
+    `<circle class="lp-ring" cx="${ex}" cy="${ey}" r="${r + 6}" fill="none" stroke="${color}" stroke-width="3" display="none"/>`.repeat(2)
 }
 
 const brow = (x, y, dir) => line(`M${x - 10} ${y - dir * 4}L${x + 10} ${y + dir * 4}`, INK, 4.5)
@@ -94,7 +97,7 @@ function face(mood, y, stern) {
   const cheeks = mood === 'happy' ? both(d => oval(100 + d * 46, y + 22, 10, 6, PINK, 'opacity=".85"')) : ''
   const plaster = mood !== 'sick' ? '' : [32, -32].map(a => `<rect x="114" y="${y - 45}" width="44" height="14" rx="5" fill="#F3E3C3" transform="rotate(${a} 136 ${y - 38})"/>`).join('') +
     `<rect x="130" y="${y - 44}" width="12" height="12" rx="2" fill="#E6CFA4"/>`
-  return cheeks + g('lp-eyes', eyes) + mouth + plaster
+  return cheeks + g('lp-eyes', eyes) + g('lp-mouth', mouth) + oval(100, y + 33, 14, 13, INK, 'class="lp-talk" display="none"') + plaster
 }
 
 const BLOB = 'M100 52C152 52 174 86 174 120C174 154 142 174 100 174C58 174 26 154 26 120C26 86 48 52 100 52Z'
@@ -163,16 +166,16 @@ const STYLE = `
 @keyframes lp-drop{0%,30%{transform:none;opacity:1}90%{transform:translateY(16px);opacity:1}100%{transform:translateY(16px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.lp *{animation:none!important}}`
 
-export function drawLumpi({ stage = 0, mood = 'okay', growth = .5, flat = false, still = false, label } = {}) {
+export function drawLumpi({ stage = 0, mood = 'okay', growth = .5, flat = false, still = false, label, face = mood } = {}) {
   const c = COLORS[mood], form = FORMS[stage], [zx, zy] = form.z
   // growth scales from the feet, so Lumpi gets bigger between evolutions too
   const size = form.scale * (.95 + .1 * Math.max(0, Math.min(1, growth)))
   const z = (x, y, w) => g('lp-z', line(`M${x} ${y}h${w}l${-w} ${w}h${w}`, COLORS.asleep, 3.5))
-  const marks = flat ? '' : mood === 'asleep' ? z(zx, zy, 10) + z(zx + 16, zy - 18, 13)
-    : mood === 'sick' ? g('lp-drop', shape(`M${190 - zx} ${zy + 6}c0 0 -10 14 -10 20a10 10 0 0 0 20 0c0 -6 -10 -20 -10 -20Z`, '#8FD3FF')) : ''
+  const marks = flat ? '' : face === 'asleep' ? z(zx, zy, 10) + z(zx + 16, zy - 18, 13)
+    : face === 'sick' ? g('lp-drop', shape(`M${190 - zx} ${zy + 6}c0 0 -10 14 -10 20a10 10 0 0 0 20 0c0 -6 -10 -20 -10 -20Z`, '#8FD3FF')) : ''
   return `<svg class="lp lp-${mood}${flat ? ' lp-flat' : ''}${still ? ' lp-still' : ''}" viewBox="0 0 200 200" role="img" aria-label="${label ?? `${STAGES[stage].name}, ${mood}`}" xmlns="http://www.w3.org/2000/svg"><style>${STYLE}</style>` +
     (flat ? '' : `<ellipse class="lp-shadow" cx="100" cy="188" rx="${(form.scale * 84).toFixed(1)}" ry="7" fill="#000" opacity=".35"/>`) +
-    `<g transform="translate(100 184) scale(${size.toFixed(3)}) translate(-100 -184)">${g('lp-all', ...form.draw(mood, c, mix(c, INK, .24), mix(c, '#FFFFFF', .42)))}</g>${marks}</svg>`
+    `<g transform="translate(100 184) scale(${size.toFixed(3)}) translate(-100 -184)">${g('lp-all', ...form.draw(face, c, mix(c, INK, .24), mix(c, '#FFFFFF', .42)))}</g>${marks}</svg>`
 }
 
 // ---------- evolution ----------

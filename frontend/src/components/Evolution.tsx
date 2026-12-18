@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { drawLumpi, evolve, grow, STAGES, type GrowthDay, type LumpiLook } from '../lumpi.js'
 import { computeTamagotchi } from '../score'
+import type { AgentState } from '../talk/call'
 import type { HealthPayload, Tamagotchi } from '../types'
 
 const DAY_MS = 2200
@@ -17,12 +18,59 @@ function growthLog(data: HealthPayload, pet: Tamagotchi): GrowthDay[] {
   return days.map((d, i) => (i === days.length - 1 ? { ...d, mood: pet.state } : d))
 }
 
-/** Today's Lumpi in its current form. Clicking it opens the evolution pop-up. */
-export function EvolvingPet({ data, pet }: { data: HealthPayload; pet: Tamagotchi }) {
+const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface EvolvingPetProps {
+  data: HealthPayload
+  pet: Tamagotchi
+  /** Set during a call. Added on top of the mood, which stays the base look. */
+  activity?: AgentState
+  /** How loud the pet is right now, 0 to 1, or null when unknown. */
+  level?: () => number | null
+  /** The pet hops whenever this changes to something new. */
+  hopKey?: string | null
+}
+
+/**
+ * Today's Lumpi in its current form. Clicking it opens the evolution pop-up.
+ * In a call only a class and the mouth's transform change, so the drawing itself stays in place.
+ */
+export function EvolvingPet({ data, pet, activity, level, hopKey }: EvolvingPetProps) {
   const log = useMemo(() => growthLog(data, pet), [data, pet])
   const today = log.at(-1)
-  const svg = useMemo(() => drawLumpi(today ?? { mood: pet.state }), [today, pet.state])
+  // A sleeping pet opens its eyes for a call, but only halfway.
+  const face = activity && pet.state === 'asleep' ? 'tired' : pet.state
+  const svg = useMemo(() => drawLumpi({ ...(today ?? { mood: pet.state }), face }), [today, pet.state, face])
+  const drawing = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
+
+  // The mouth opens with how loud Lumpi is. Written straight to the DOM: this runs every frame.
+  useEffect(() => {
+    // Without motion the mouth stays half open, as the stylesheet has it.
+    if (activity !== 'speaking' || isCalm()) return
+    const mouth = drawing.current!.querySelector<SVGElement>('.lp-talk')!
+    let gap = 0.4
+    let frame = requestAnimationFrame(function tick(now) {
+      const target = level?.() ?? 0.35 + 0.35 * Math.sin(now / 70) * Math.sin(now / 190)
+      gap += (target - gap) * (target > gap ? 0.5 : 0.25)
+      mouth.style.transform = `scale(${1.1 - 0.2 * gap}, ${0.14 + 0.86 * gap})`
+      frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [activity, level, svg])
+
+  useEffect(() => {
+    if (!hopKey || isCalm()) return
+    drawing.current!.querySelector('.lp-all')!.animate(
+      [
+        { translate: '0 0', scale: '1 1', easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+        { translate: '0 -26px', scale: '0.97 1.04', offset: 0.4, easing: 'cubic-bezier(0.55, 0, 0.85, 0.4)' },
+        { translate: '0 0', scale: '1.06 0.94', offset: 0.75, easing: 'ease-out' },
+        { translate: '0 0', scale: '1 1' },
+      ],
+      { duration: 620, iterations: 2 },
+    )
+  }, [hopKey])
 
   return (
     <>
@@ -33,7 +81,12 @@ export function EvolvingPet({ data, pet }: { data: HealthPayload; pet: Tamagotch
         aria-label={`Your pet ${STAGES[today?.stage ?? 0].name} looks ${pet.state}. See its evolution`}
         onClick={() => setOpen(true)}
       >
-        <span className="pet-button__pet" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+        <span
+          ref={drawing}
+          className={`pet-button__pet ${activity ? `pet-button__pet--${activity}` : ''}`}
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
         <span className="pet-button__hint">See evolution</span>
       </button>
       {open && today && <EvolutionDialog log={log} onClose={() => setOpen(false)} />}

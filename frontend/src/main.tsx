@@ -6,6 +6,9 @@ import '@fontsource/inter/600.css'
 import '@fontsource/space-grotesk/700.css'
 import './index.css'
 import App from './App.tsx'
+import { adoptPerson } from './person'
+
+adoptPerson()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

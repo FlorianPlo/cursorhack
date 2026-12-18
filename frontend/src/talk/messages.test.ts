@@ -62,10 +62,11 @@ describe('parseLumpiEvent', () => {
     expect(parseLumpiEvent(JSON.stringify({ type: 'deal', deal }))).toEqual({ type: 'deal', deal })
     expect(parseLumpiEvent('{"type":"focus","section":"body-battery"}')).toEqual({ type: 'focus', section: 'body-battery' })
     expect(parseLumpiEvent('{"type":"error","code":"voice_unavailable"}')).toEqual({ type: 'error' })
-    expect(parseLumpiEvent('{"type":"ended","reason":"time_limit"}')).toEqual({ type: 'ended' })
+    expect(parseLumpiEvent('{"type":"ended","reason":"time_limit"}')).toEqual({ type: 'ended', reason: 'time_limit' })
+    expect(parseLumpiEvent('{"type":"ended","reason":"finished"}')).toEqual({ type: 'ended', reason: 'finished' })
   })
 
-  it.each(['', 'null', '[]', '{"type":"focus","section":"root"}', '{"type":"deal","deal":{"id":"a"}}', '{"type":"reload"}'])('drops %s', (text) => {
+  it.each(['', 'null', '[]', '{"type":"focus","section":"root"}', '{"type":"deal","deal":{"id":"a"}}', '{"type":"ended","reason":"bored"}', '{"type":"plan","plan":{"id":"a"}}', '{"type":"reload"}'])('drops %s', (text) => {
     expect(parseLumpiEvent(text)).toBeNull()
   })
 })

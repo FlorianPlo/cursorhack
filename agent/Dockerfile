@@ -7,7 +7,8 @@ RUN uv sync --locked --no-dev
 
 FROM python:3.12-slim-trixie
 WORKDIR /app
-RUN useradd --create-home lumpi
+# A new volume mounted at /state takes over the owner, so the memory is writable.
+RUN useradd --create-home lumpi && install -d -o lumpi -g lumpi -m 700 /state
 COPY --from=build /app/.venv .venv
 COPY lumpi lumpi
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1

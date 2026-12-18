@@ -271,7 +271,7 @@ Errors are `{"error": code, "message": text for the user}`: `400 invalid_request
 - Transcripts: standard `lk.transcription` text streams. Agent state: `lk.agent.state` attribute; it says `listening` before Percept-1 has joined, so the call counts as live only once Lumpi first speaks. Percept-1's own participant (`lk.publish_on_behalf`) carries listening sounds: play its audio, don't list it as a person.
 
 ### 10.6 Cost and privacy
-- The site is public, so calls are limited: 12 calls per hour per IP (`MAX_CALLS_PER_IP`) and 60 in total, a cap on simultaneous calls (`MAX_ACTIVE_CALLS`, default 5, counting unused tokens), and a hard call length (`MAX_CALL_MINUTES`, default 10; the goodbye starts 30 s earlier).
+- The site is public, so calls are limited: 12 calls per hour per IP (`MAX_CALLS_PER_IP`) and 60 in total, a cap on simultaneous calls (`MAX_ACTIVE_CALLS`, default 5, counting unused tokens), and a hard call length (`MAX_CALL_MINUTES`, default 5; the goodbye starts 30 s earlier).
 - Keys stay in `.env` on the server. The talk card says, before the call, that audio, camera (if on) and the health data go to LiveKit and Mazed.
 
 
@@ -301,10 +301,10 @@ SQLite at `LUMPI_DB` (default `<repo>/lumpi.db`, in Docker `/state/lumpi.db` on 
 | `POST /api/talk/session` `{"deals", "person"?}` | as §10.4; with a person the call is remembered |
 | `GET /api/talk/memory` | `200 {"calls": Call[], "plans": Plan[], "deals": Deal[], "can_phone": bool}` |
 | `POST /api/talk/plans/{id}` `{"status": "done"\|"missed"}` | `200` the plan, `404 not_found` |
-| `POST /api/talk/phone` | `202 {"call_id"}`: rings the owner now. `403 not_owner`, `503 phone_not_configured`, `429 busy` while a call to them is running |
+| `POST /api/talk/phone` | `202 {"call_id"}`: rings the owner now. `403 not_owner`, `503 phone_not_configured`, `429 busy` while a call to them is running, `502 livekit_unavailable` |
 | `DELETE /api/talk/memory` | `204`, forgets everything about this person |
 
-All but the first need `X-Lumpi-Person`, else `400 invalid_request`. In JSON a call is `{"id", "channel", "reason", "started_at", "ended_at", "outcome", "summary"}` (newest first, at most 20, `running` ones older than 30 minutes shown as `failed`) and a plan `{"id", "what", "check_at", "status", "created_at"}` (open ones first by `check_at`, then the newest 10 others). Times are ISO 8601 with offset.
+All but the first need `X-Lumpi-Person`, else `400 invalid_request`. A broken database answers `503 memory_unavailable`. In JSON a call is `{"id", "channel", "reason", "started_at", "ended_at", "outcome", "summary"}` (newest first, at most 20, `running` ones older than 30 minutes shown as `failed`) and a plan `{"id", "what", "check_at", "status", "created_at"}` (open ones first by `check_at`, then the newest 10 others). Times are ISO 8601 with offset.
 
 ### 12.4 When Lumpi calls by itself
 The `api` process checks once a minute. Only the owner, only if the phone is configured.
@@ -317,7 +317,7 @@ The `api` process checks once a minute. Only the owner, only if the phone is con
 | `bad_day` | score under 50 |
 
 - **A fitting time:** 09:00 to 21:00 in `LUMPI_TIMEZONE` (default `Europe/Vienna`), not while the watch says asleep, not while another call is running.
-- **Not a nuisance:** at most 4 calls a day that Lumpi starts. Health calls happen once per reason and data day, only for data from today, and at least 3 h after the last answered call. A follow-up waits only 5 min after the last call.
+- **Not a nuisance:** at most 4 calls a day that Lumpi starts. There is one health call a day, about the first reason in the table, only for data from today, and at least 3 h after the last answered call. A follow-up waits only 5 min after the last call.
 - **Nobody picks up:** one more try after 20 min. After that a plan stays open for the next conversation, and a health reason is dropped for the day.
 
 ### 12.5 The phone call

@@ -5,6 +5,7 @@
 # personal health data, never commit
 lumpi_health.json
 strava_week.json
+lumpi.db*
 # Vite output — produced by `npm run build` locally or by the Docker build stage
 site/dist/
 frontend/dist/

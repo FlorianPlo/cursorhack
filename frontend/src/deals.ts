@@ -16,7 +16,9 @@ export interface Deal {
 }
 
 const STORAGE_KEY = 'lumpiDeals'
+const REMOVED_KEY = 'lumpiRemovedDeals'
 const MAX_DEALS = 10
+const MAX_REMOVED = 100
 const MAX_REWARD = 120
 /** Plausible targets, the same as the backend accepts. What Lumpi agrees to is narrower. */
 const TARGET_LIMITS = { steps: [1, 100_000], sleep_hours: [1, 16], workout_minutes: [1, 600] } as const
@@ -43,7 +45,7 @@ function isReward(v: unknown): v is string {
   return !/[\p{C}\p{Zl}\p{Zp}]/u.test(v.replaceAll('\u200d', ''))
 }
 
-const isTimestamp = (v: unknown): v is string =>
+export const isTimestamp = (v: unknown): v is string =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]{5,18}(Z|[+-][\d:]{4,6})?$/.test(v) && !Number.isNaN(Date.parse(v))
 
 /**
@@ -66,6 +68,36 @@ export function parseDeal(value: unknown): Deal | null {
 export function addDeal(deals: Deal[], deal: Deal): Deal[] {
   const isReplaced = (d: Deal) => d.id === deal.id || (d.metric === deal.metric && d.day === deal.day)
   return [...deals.filter((d) => !isReplaced(d)), deal].slice(-MAX_DEALS)
+}
+
+/**
+ * Adds the deals the server remembers, for example one struck on the phone. Of two about the same
+ * thing the newer one wins. Returns the same array when nothing changed.
+ */
+export function mergeDeals(deals: Deal[], remembered: Deal[], removedIds: string[]): Deal[] {
+  const merged = [...remembered.filter((d) => !removedIds.includes(d.id)), ...deals]
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+    .reduce<Deal[]>(addDeal, [])
+  const isSame = merged.length === deals.length && merged.every((d, i) => d.id === deals[i].id)
+  return isSame ? deals : merged
+}
+
+/** Deals the user removed here. The server still has them, so they must not come back. */
+export function loadRemovedIds(): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(REMOVED_KEY) ?? '[]')
+    return Array.isArray(raw) ? raw.filter((id) => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveRemovedIds(ids: string[]) {
+  try {
+    localStorage.setItem(REMOVED_KEY, JSON.stringify(ids.slice(-MAX_REMOVED)))
+  } catch {
+    /* Storage is full or blocked. */
+  }
 }
 
 export function loadDeals(): Deal[] {

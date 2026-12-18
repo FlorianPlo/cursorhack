@@ -136,6 +136,14 @@ class JobContext:
         self.job = SimpleNamespace(metadata=metadata, room=SimpleNamespace(name=room.name))
         self.caller = room.join(CALLER) if caller else None
         self.deleted, self.shut_down = [], []
+        self.dialled, self.pick_up = [], True
+        self.api = SimpleNamespace(sip=SimpleNamespace(create_sip_participant=self._dial))
+
+    async def _dial(self, request, **_):
+        self.dialled.append(request)
+        if not self.pick_up:
+            raise TimeoutError
+        self.room.join(request.participant_identity)
 
     async def connect(self, **_):
         pass
@@ -201,6 +209,18 @@ class Percept:
         audio = [b"\0\0" * 480] * int(self.seconds * 50)
         self.room.streams["percept.audio"](Stream(audio, attributes, error), self.identity)
         self.room.streams["percept.text"](Stream(text, attributes), self.identity)
+
+    async def yield_floor(self):
+        """Percept-1 stops because it heard somebody."""
+        data = SimpleNamespace(
+            caller_identity=self.identity, payload=json.dumps({"seg": self.segments})
+        )
+        self.room.local_participant.rpc_methods["percept.clear"](data)
+
+    @property
+    def played(self):
+        rpcs = self.room.local_participant.rpcs
+        return [payload for method, payload in rpcs if method == "percept.playback_finished"]
 
     async def call_tool(self, name, **arguments):
         self.tool_calls += 1

@@ -22,8 +22,10 @@ services:
     environment: &data
       HEALTH_DATA_PATH: /data/sampledata.json
       PORT: "8080"
-    volumes: &site
+      LUMPI_DB: /state/lumpi.db
+    volumes: &files
       - ./frontend/public/:/data/:ro
+      - lumpi-state:/state
     networks:
       voice:
         # Unique, because nginx also sees every container on the shared pangolin network.
@@ -39,7 +41,7 @@ services:
     stop_grace_period: 1m
     env_file: *env
     environment: *data
-    volumes: *site
+    volumes: *files
     networks:
       - voice
 
@@ -47,3 +49,7 @@ networks:
   pangolin:
     external: true
   voice:
+
+# What Lumpi remembers.
+volumes:
+  lumpi-state:

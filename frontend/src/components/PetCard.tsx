@@ -70,7 +70,13 @@ export function PetCard({ data, pet, call, sealedId }: PetCardProps) {
             {line ?? <ThinkingDots />}
           </div>
         </div>
-        <EvolvingPet data={data} pet={pet} />
+        <EvolvingPet
+          data={data}
+          pet={pet}
+          activity={callState.phase === 'live' ? callState.agent : undefined}
+          level={call.level}
+          hopKey={sealedId}
+        />
       </div>
 
       <div className="pet-card__stats">
