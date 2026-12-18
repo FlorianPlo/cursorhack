@@ -5,7 +5,6 @@ import { Card } from '../components/Card'
 import { CompilingScreen } from '../components/CompilingScreen'
 import { ConnectCard } from '../components/ConnectCard'
 import { DealsCard } from '../components/DealsCard'
-import { EvolutionCard } from '../components/EvolutionCard'
 import { Header } from '../components/Header'
 import {
   BodyBatteryCard,
@@ -154,9 +153,8 @@ export default function Dashboard() {
           <>
             <div className="grid">
               <Card id="pet" title="Your pet" className="card--pet">
-                <PetCard pet={pet} call={call} sealedId={sealedId} />
+                <PetCard data={health} pet={pet} call={call} sealedId={sealedId} />
               </Card>
-              <EvolutionCard data={health} pet={pet} />
               <TalkCard call={call} deals={deals} />
               {deals.length > 0 && (
                 <DealsCard

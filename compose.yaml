@@ -1,8 +1,8 @@
 services:
   proxy:
-    container_name: cursorhack
+    container_name: lumpi-health
     build: .
-    image: cursorhack:local
+    image: lumpi-health:local
     restart: unless-stopped
     networks:
       - pangolin

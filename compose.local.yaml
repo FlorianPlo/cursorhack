@@ -4,9 +4,9 @@
 
 services:
   proxy:
-    container_name: cursorhack-local
+    container_name: lumpi-health-local
     build: .
-    image: cursorhack:local
+    image: lumpi-health:local
     ports:
       - "4780:80"
     restart: unless-stopped

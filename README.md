@@ -1,13 +1,13 @@
 <p align="center">
-  <img src=".github/banner.jpg" alt="cursorhack — your watch data, worn by a little pet" width="100%">
+  <img src=".github/banner.jpg" alt="Lumpi Health — your watch data, worn by a little pet" width="100%">
 </p>
 
 <p align="center">
-  <img src=".github/logo.svg" alt="cursorhack" width="320">
+  <img src=".github/logo.svg" alt="Lumpi Health" width="380">
 </p>
 
 <p align="center">
-  <strong>Your watch already knows. cursorhack makes you feel it.</strong>
+  <strong>Your watch already knows. Lumpi Health makes you feel it.</strong>
 </p>
 
 <p align="center">
@@ -21,12 +21,12 @@
 
 Your wrist collects sleep, steps, heart rate, stress, body battery — then hides it behind apps you open once a month.
 
-**cursorhack** is the opposite of that.
+**Lumpi Health** is the opposite of that.
 
-Connect a watch. Meet a pet. Watch your week become something you can actually *feel*: charts for the numbers, a tamagotchi for the truth.
+Connect a watch. Meet Lumpi. Watch your week become something you can actually *feel*: charts for the numbers, a tamagotchi for the truth.
 
 <p align="center">
-  <img src=".github/screenshots/dashboard.png" alt="cursorhack dashboard with pet and health cards" width="860">
+  <img src=".github/screenshots/dashboard.png" alt="Lumpi Health dashboard with pet and health cards" width="860">
 </p>
 
 <p align="center"><em>The dashboard — pet mood, health score, and every signal from your week in one dark, calm layout.</em></p>
@@ -47,7 +47,7 @@ A little creature whose face is a **deterministic read** of how you’re doing �
 | **Sick** | Something’s off — notice it |
 | **Asleep** | Quiet hours |
 
-When the score drops, the pet looks unwell. When you bounce back, so does it. Cute on purpose. Honest by design.
+When the score drops, Lumpi looks unwell. When you bounce back, so does it. Cute on purpose. Honest by design.
 
 ---
 
@@ -59,7 +59,7 @@ When the score drops, the pet looks unwell. When you bounce back, so does it. Cu
   <img src=".github/screenshots/connect.png" alt="Connect your watch card next to a dormant pet" width="860">
 </p>
 
-<p align="center"><em>Land anonymously. Paste a key. The pet waits — then the week lights up.</em></p>
+<p align="center"><em>Land anonymously. Paste a key. Lumpi waits — then the week lights up.</em></p>
 
 No accounts. No passwords. No “verify your email to continue.”  
 Open the site, connect, and you’re looking at:
@@ -124,7 +124,7 @@ browser ── /api/talk/session ──► api (mints a room token)
 
 1. Open **[health.lumostech.org](https://health.lumostech.org)**  
 2. Connect your watch on the welcome card  
-3. Meet your pet  
+3. Meet Lumpi  
 
 Built for people whose wrist tracks everything — and whose brain tracks nothing.
 

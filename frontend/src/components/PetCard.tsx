@@ -1,6 +1,7 @@
 import type { Call } from '../talk/call'
 import { useCallState } from '../talk/useTalk'
-import type { Tamagotchi } from '../types'
+import type { HealthPayload, Tamagotchi } from '../types'
+import { EvolvingPet } from './Evolution'
 import { Pet } from './Pet'
 import { bubbleText, isInCall, PET_LOOK } from './petLook'
 
@@ -48,13 +49,14 @@ const SUB_LABELS = [
 ] as const
 
 interface PetCardProps {
+  data: HealthPayload
   pet: Tamagotchi
   call: Call
   /** The deal that was just struck. The pet hops for each new one. */
   sealedId: string | null
 }
 
-export function PetCard({ pet, call, sealedId }: PetCardProps) {
+export function PetCard({ data, pet, call, sealedId }: PetCardProps) {
   const look = PET_LOOK[pet.state]
   const callState = useCallState(call)
   const inCall = isInCall(callState)
@@ -68,12 +70,7 @@ export function PetCard({ pet, call, sealedId }: PetCardProps) {
             {line ?? <ThinkingDots />}
           </div>
         </div>
-        <Pet
-          state={pet.state}
-          activity={callState.phase === 'live' ? callState.agent : undefined}
-          level={call.level}
-          hopKey={sealedId}
-        />
+        <EvolvingPet data={data} pet={pet} />
       </div>
 
       <div className="pet-card__stats">

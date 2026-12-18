@@ -1,5 +1,6 @@
-# Project SPECS — Health Review Agent + Smartwatch Dashboard
+# Project SPECS — Lumpi Health
 
+> Product: **Lumpi Health** — health review dashboard + tamagotchi pet that calls you
 > Status: **working spec — MVP version**
 > Deploy model: multi-stage Docker image (Node builds the Vite SPA → nginx serves it). nginx also proxies `/api` to the voice backend. Live: https://health.lumostech.org.
 
@@ -7,7 +8,7 @@
 
 ## 1. Product in one sentence
 
-A plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi that visually reflects your current health state** — plus an AI health-review agent (a voice coach on Mazed's Percept-1) shows you what your watch data actually means.
+**Lumpi Health** is a plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi (Lumpi) that visually reflects your current health state** — plus an AI health-review agent (a voice coach on Mazed's Percept-1) shows you what your watch data actually means.
 
 **Target user:** people who own a health-tracking watch, get data they never interpret, and want a service that "just works" with zero setup.
 
@@ -58,7 +59,7 @@ A plug-and-play health review service: open the dashboard and it just works — 
 | 3 | Single-page dashboard: cards for every dataset domain | ✅ |
 | 4 | Charts over the 7 days of sample data (no range toggle — 7d is everything) | ✅ |
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
-| 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ Evolution card next to the pet card |
+| 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ in the pet card; click the pet for the evolution pop-up |
 | 6 | Docker multi-stage deploy: Node build → nginx + `/sampledata.json` | ✅ |
 | 7 | Voice coach on Mazed Percept-1: explains data, sees the camera, strikes deals | ✅ |
 | 8 | Real Garmin / accounts | ❌ (later) |
@@ -106,7 +107,7 @@ Browser (React SPA) ── GET / , /sampledata.json ──► nginx (static file
 ### Repo layout
 
 ```
-cursorhack/
+lumpi-health/   # repo may still be named cursorhack on the host
 ├── SPECS.md
 ├── README.md
 ├── Dockerfile               # multi-stage: npm build → nginx
@@ -169,7 +170,7 @@ Header badge after connect: **Source: Garmin · data until HH:MM** (from `today.
 
 Same composite score as before (weights: Sleep 35%, Activity 25%, Heart 20%, Stress 15%, Other 5%). States: asleep / happy (≥85) / okay (70–84) / tired (50–69) / sick (&lt;50). Computed in `src/score.ts`.
 
-The pet card shows today's mood (`components/Pet.tsx`). The Evolution card next to it (`components/EvolutionCard.tsx`) shows the current form, progress to the next one, all four forms, and a replay of the week.
+The pet card shows Lumpi in its current form with today's mood (`components/Evolution.tsx`). Clicking it opens a pop-up with the current form, progress to the next one, all four forms, and a replay of the week.
 
 ### Evolution (Lumpi)
 
