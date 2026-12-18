@@ -1,5 +1,5 @@
 import { computeTamagotchi } from './score'
-import type { Connection, HealthPayload, Range, Tamagotchi } from './types'
+import type { Connection, HealthPayload, Tamagotchi } from './types'
 
 const CONNECTION_KEY = 'demoConnection'
 
@@ -66,14 +66,9 @@ export async function getData(): Promise<HealthPayload> {
   return inflight
 }
 
-function sliceRange(data: HealthPayload, range: Range): HealthPayload {
-  const n = range === '30d' ? 30 : 7
-  return { ...data, days: data.days.slice(-n) }
-}
-
-/** Filter the cached sample data for the range toggle — no network refetch. */
-export async function getHealth(range: Range): Promise<HealthPayload> {
-  return sliceRange(await getData(), range)
+/** Full sample dataset (7 days — no range toggle). */
+export async function getHealth(): Promise<HealthPayload> {
+  return getData()
 }
 
 export async function getTamagotchi(): Promise<Tamagotchi> {

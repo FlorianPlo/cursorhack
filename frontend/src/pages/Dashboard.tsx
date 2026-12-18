@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { connectGarmin, disconnect, getConnections, getHealth, getTamagotchi } from '../api'
 import { Card } from '../components/Card'
 import { CompilingScreen } from '../components/CompilingScreen'
@@ -16,7 +17,8 @@ import {
   WorkoutsCard,
 } from '../components/HealthCards'
 import { DormantPetCard, PetCard } from '../components/PetCard'
-import type { Connection, HealthPayload, Range, Tamagotchi } from '../types'
+import { squadTeaserCopy } from '../mock/social'
+import type { Connection, HealthPayload, Tamagotchi } from '../types'
 
 const METRIC_SECTIONS = [
   { id: 'sleep', label: 'Sleep' },
@@ -37,7 +39,6 @@ export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [connection, setConnection] = useState<Connection | null>(null)
-  const [range, setRange] = useState<Range>('7d')
   const [health, setHealth] = useState<HealthPayload | null>(null)
   const [pet, setPet] = useState<Tamagotchi | null>(null)
   const [compiling, setCompiling] = useState(false)
@@ -45,8 +46,8 @@ export default function Dashboard() {
   const [connectError, setConnectError] = useState<string | null>(null)
   const [lastKey, setLastKey] = useState('')
 
-  const loadData = useCallback(async (r: Range) => {
-    const [h, p] = await Promise.all([getHealth(r), getTamagotchi()])
+  const loadData = useCallback(async () => {
+    const [h, p] = await Promise.all([getHealth(), getTamagotchi()])
     setHealth(h)
     setPet(p)
   }, [])
@@ -55,7 +56,7 @@ export default function Dashboard() {
     try {
       const conn = await getConnections()
       setConnection(conn)
-      if (conn.status === 'connected') await loadData('7d')
+      if (conn.status === 'connected') await loadData()
       setPhase('ready')
     } catch (err) {
       setLoadError((err as Error).message)
@@ -76,7 +77,7 @@ export default function Dashboard() {
     try {
       const conn = await connectGarmin(apiKey)
       if (conn.status !== 'connected') throw new Error('Your watch did not finish syncing. Try again in a moment.')
-      await loadData(range)
+      await loadData()
       setConnection(conn)
       setCompileDone(true)
       await wait(700)
@@ -87,43 +88,26 @@ export default function Dashboard() {
     }
   }
 
-  async function changeRange(r: Range) {
-    if (r === range) return
-    setRange(r)
-    try {
-      setHealth(await getHealth(r))
-    } catch (err) {
-      setLoadError((err as Error).message)
-    }
-  }
-
   async function doDisconnect() {
     await disconnect()
     setConnection({ provider: 'garmin', status: 'idle', last_fetched_at: null })
     setHealth(null)
     setPet(null)
-    setRange('7d')
     setConnectError(null)
   }
 
   const connected = connection?.status === 'connected' && health && pet
+  const teaser = squadTeaserCopy()
   const sections = [
+    { id: 'squad-nav', label: 'Squad', to: '/squad' },
     { id: 'pet', label: 'Your pet' },
     ...(connected ? METRIC_SECTIONS : [{ id: 'connect', label: 'Connect your watch' }]),
     { id: 'talk', label: 'Talk to your pet' },
   ]
-  const fewerDaysThanAsked = connected && range === '30d' && health.days.length < 30
 
   return (
     <div className="app" id="top">
-      <Header
-        connection={connection}
-        range={range}
-        onRangeChange={changeRange}
-        showRange={Boolean(connected) && !compiling}
-        sections={sections}
-        onDisconnect={connected ? doDisconnect : undefined}
-      />
+      <Header connection={connection} sections={sections} onDisconnect={connected ? doDisconnect : undefined} />
 
       <main className="main">
         {compiling ? (
@@ -146,27 +130,21 @@ export default function Dashboard() {
             </button>
           </div>
         ) : connected ? (
-          <>
-            {fewerDaysThanAsked && (
-              <p className="notice">
-                Your watch has shared {health.days.length} days so far, so 30d shows everything available.
-              </p>
-            )}
-            <div className="grid">
-              <Card id="pet" title="Your pet" className="card--pet">
-                <PetCard pet={pet} />
-              </Card>
-              <SleepCard data={health} />
-              <StepsCard data={health} />
-              <HeartCard data={health} />
-              <HrvCard data={health} />
-              <StressCard data={health} />
-              <BodyBatteryCard data={health} />
-              <WorkoutsCard data={health} />
-              <SquatCard data={health} />
-              <TalkCard />
-            </div>
-          </>
+          <div className="grid">
+            <Card id="pet" title="Your pet" className="card--pet">
+              <PetCard pet={pet} />
+            </Card>
+            <SleepCard data={health} />
+            <StepsCard data={health} />
+            <HeartCard data={health} />
+            <HrvCard data={health} />
+            <StressCard data={health} />
+            <BodyBatteryCard data={health} />
+            <WorkoutsCard data={health} />
+            <SquatCard data={health} />
+            <TalkCard />
+            <SquadTeaser line={teaser.line} />
+          </div>
         ) : (
           <div className="grid">
             <Card id="pet" title="Your pet" className="card--pet">
@@ -179,10 +157,22 @@ export default function Dashboard() {
               <LockedCard key={s.id} title={s.label} />
             ))}
             <TalkCard />
+            <SquadTeaser line={teaser.line} />
           </div>
         )}
       </main>
     </div>
+  )
+}
+
+function SquadTeaser({ line }: { line: string }) {
+  return (
+    <Card id="squad-teaser" title="Squad and spots" className="card--teaser">
+      <p className="muted">{line}</p>
+      <Link className="btn btn--primary" to="/squad">
+        Open Squad page →
+      </Link>
+    </Card>
   )
 }
 

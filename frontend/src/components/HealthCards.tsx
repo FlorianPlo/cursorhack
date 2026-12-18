@@ -221,7 +221,7 @@ export function WorkoutsCard({ data }: { data: HealthPayload }) {
       className="card--wide"
     >
       {workouts.length === 0 ? (
-        <p className="empty">No workouts in this range yet.</p>
+        <p className="empty">No workouts logged yet.</p>
       ) : (
         <ul className="workouts">
           {workouts.map((w) => (
