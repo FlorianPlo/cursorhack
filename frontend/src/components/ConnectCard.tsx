@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { USE_MOCK } from '../api'
 
 interface ConnectCardProps {
   onConnect: (apiKey: string) => void
@@ -42,7 +41,7 @@ export function ConnectCard({ onConnect, error, initialKey = '' }: ConnectCardPr
       <button className="btn btn--primary" type="submit" disabled={!apiKey.trim()}>
         Connect
       </button>
-      {USE_MOCK && <p className="hint">Demo mode: any key with 6 or more characters works.</p>}
+      <p className="hint">Demo: any key with 6 or more characters works.</p>
     </form>
   )
 }

@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { DEMO_LOGIN, isUnauthorized, login, me } from '../api'
+import { getDemoLogin, isUnauthorized, login, me } from '../api'
 import { Pet } from '../components/Pet'
 
 export default function Login() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [demo, setDemo] = useState<{ username: string; password: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -14,6 +15,11 @@ export default function Login() {
     let active = true
     me()
       .then(() => active && navigate('/', { replace: true }))
+      .catch(() => {})
+    getDemoLogin()
+      .then((creds) => {
+        if (active) setDemo(creds)
+      })
       .catch(() => {})
     return () => {
       active = false
@@ -34,8 +40,9 @@ export default function Login() {
   }
 
   function useDemo() {
-    setUsername(DEMO_LOGIN.username)
-    setPassword(DEMO_LOGIN.password)
+    if (!demo) return
+    setUsername(demo.username)
+    setPassword(demo.password)
     setError(null)
   }
 
@@ -93,10 +100,16 @@ export default function Login() {
           <div>
             <div className="demo-hint__title">Demo login</div>
             <div className="demo-hint__creds">
-              <code>{DEMO_LOGIN.username}</code> / <code>{DEMO_LOGIN.password}</code>
+              {demo ? (
+                <>
+                  <code>{demo.username}</code> / <code>{demo.password}</code>
+                </>
+              ) : (
+                <span className="muted">Loading demo credentials…</span>
+              )}
             </div>
           </div>
-          <button className="btn btn--ghost btn--small" type="button" onClick={useDemo}>
+          <button className="btn btn--ghost btn--small" type="button" onClick={useDemo} disabled={!demo}>
             Fill in
           </button>
         </div>

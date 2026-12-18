@@ -1,12 +1,4 @@
-import mockHealth from './mock/lumpi_demo.json'
-import { computeTamagotchi } from './mock/score'
 import type { Connection, ConnectionStatus, HealthPayload, Range, Tamagotchi, User } from './types'
-
-const mockFlag = import.meta.env.VITE_USE_MOCK as string | undefined
-/** Mock data in `npm run dev` by default; a production build talks to FastAPI unless VITE_USE_MOCK=true. */
-export const USE_MOCK = mockFlag ? mockFlag === 'true' : import.meta.env.DEV
-
-export const DEMO_LOGIN = { username: 'demo@cursorhack.dev', password: 'demo1234' }
 
 export class ApiError extends Error {
   status: number
@@ -24,7 +16,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     res = await fetch(`/api${path}`, {
       credentials: 'same-origin',
       ...init,
-      headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+      headers: {
+        Accept: 'application/json',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init.headers,
+      },
     })
   } catch {
     throw new ApiError(0, 'Could not reach the server. Check your connection and try again.')
@@ -63,94 +59,37 @@ function normalizeConnection(raw: unknown): Connection {
   }
 }
 
-const MOCK_SESSION_KEY = 'cursorhack.mock.session'
-const MOCK_CONNECTION_KEY = 'cursorhack.mock.connection'
-const mockData = mockHealth as HealthPayload
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-function requireMockSession() {
-  if (localStorage.getItem(MOCK_SESSION_KEY) !== '1') throw new ApiError(401, 'Not logged in')
-}
-
-function mockConnection(): Connection {
-  const stored = localStorage.getItem(MOCK_CONNECTION_KEY)
-  if (stored) return JSON.parse(stored) as Connection
-  return { provider: 'garmin', status: 'idle', last_fetched_at: null }
-}
-
-function sliceRange(data: HealthPayload, range: Range): HealthPayload {
-  const n = range === '30d' ? 30 : 7
-  return { ...data, days: data.days.slice(-n) }
+/** Public demo credentials for the login hint — fetched from the server, not embedded here. */
+export async function getDemoLogin(): Promise<{ username: string; password: string }> {
+  return request('/demo-login')
 }
 
 export async function login(username: string, password: string): Promise<User> {
-  if (USE_MOCK) {
-    await wait(400)
-    if (username.trim().toLowerCase() !== DEMO_LOGIN.username || password !== DEMO_LOGIN.password) {
-      throw new ApiError(401, 'Wrong username or password.')
-    }
-    localStorage.setItem(MOCK_SESSION_KEY, '1')
-    return { username: DEMO_LOGIN.username, is_demo: true }
-  }
   return request<User>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) })
 }
 
 export async function logout(): Promise<void> {
-  if (USE_MOCK) {
-    // Reset the mock connection too, so the next demo login replays the connect flow.
-    localStorage.removeItem(MOCK_SESSION_KEY)
-    localStorage.removeItem(MOCK_CONNECTION_KEY)
-    return
-  }
   await request<void>('/auth/logout', { method: 'POST' })
 }
 
 export async function me(): Promise<User> {
-  if (USE_MOCK) {
-    await wait(150)
-    requireMockSession()
-    return { username: DEMO_LOGIN.username, is_demo: true }
-  }
   return request<User>('/me')
 }
 
 export async function getConnections(): Promise<Connection> {
-  if (USE_MOCK) {
-    await wait(200)
-    requireMockSession()
-    return mockConnection()
-  }
   return normalizeConnection(await request<unknown>('/connections'))
 }
 
 export async function connectGarmin(apiKey: string): Promise<Connection> {
-  if (USE_MOCK) {
-    requireMockSession()
-    await wait(3600)
-    if (apiKey.trim().length < 6) throw new ApiError(400, "That key doesn't look right. Check it and try again.")
-    const conn: Connection = { provider: 'garmin', status: 'connected', last_fetched_at: mockData.generated_at ?? new Date().toISOString() }
-    localStorage.setItem(MOCK_CONNECTION_KEY, JSON.stringify(conn))
-    return conn
-  }
   return normalizeConnection(
     await request<unknown>('/connections/garmin', { method: 'POST', body: JSON.stringify({ api_key: apiKey }) }),
   )
 }
 
 export async function getHealth(range: Range): Promise<HealthPayload> {
-  if (USE_MOCK) {
-    await wait(350)
-    requireMockSession()
-    return sliceRange(mockData, range)
-  }
   return request<HealthPayload>(`/health?range=${range}`)
 }
 
 export async function getTamagotchi(): Promise<Tamagotchi> {
-  if (USE_MOCK) {
-    await wait(200)
-    requireMockSession()
-    return computeTamagotchi(mockData)
-  }
   return request<Tamagotchi>('/tamagotchi')
 }
