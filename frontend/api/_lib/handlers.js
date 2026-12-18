@@ -14,37 +14,30 @@ function requireUser(req, res) {
   return session
 }
 
-function demoOrConfigError(res) {
-  try {
-    return getDemoUser()
-  } catch (err) {
-    if (err && err.code === 'DEMO_PASSWORD_MISSING') {
-      sendError(res, 503, 'Demo login is not configured on this server.')
-      return null
-    }
-    throw err
-  }
-}
-
 export async function handleDemoLogin(req, res) {
   if (req.method !== 'GET') return methodNotAllowed(res)
   // Public demo credentials by design — served at runtime, not baked into the client bundle.
-  const demo = demoOrConfigError(res)
-  if (!demo) return
-  sendJson(res, 200, { username: demo.username, password: demo.password })
+  const demo = getDemoUser()
+  sendJson(res, 200, {
+    username: demo.username,
+    // Sample-data mode (no DEMO_PASSWORD): any non-empty password works; hint uses a stand-in.
+    password: demo.acceptAny ? 'demo' : demo.password,
+    acceptAny: demo.acceptAny,
+  })
 }
 
 export async function handleLogin(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res)
   if (refuseCrossSiteWrite(req)) return sendError(res, 403, 'Forbidden')
-  const demo = demoOrConfigError(res)
-  if (!demo) return
+  const demo = getDemoUser()
   const body = await readJson(req)
   if (!body) return sendError(res, 400, 'Expected JSON body')
   const username = String(body.username ?? '').trim().toLowerCase()
   const password = String(body.password ?? '')
   await wait(350)
-  if (username !== demo.username || password !== demo.password) {
+  const okUser = username === demo.username
+  const okPass = demo.acceptAny ? password.length > 0 : password === demo.password
+  if (!okUser || !okPass) {
     return sendError(res, 401, 'Wrong username or password.')
   }
   const cookie = sessionCookie({

@@ -7,7 +7,7 @@ export default function Login() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [demo, setDemo] = useState<{ username: string; password: string } | null>(null)
+  const [demo, setDemo] = useState<{ username: string; password: string; acceptAny?: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -101,9 +101,15 @@ export default function Login() {
             <div className="demo-hint__title">Demo login</div>
             <div className="demo-hint__creds">
               {demo ? (
-                <>
-                  <code>{demo.username}</code> / <code>{demo.password}</code>
-                </>
+                demo.acceptAny ? (
+                  <>
+                    <code>{demo.username}</code> / any password
+                  </>
+                ) : (
+                  <>
+                    <code>{demo.username}</code> / <code>{demo.password}</code>
+                  </>
+                )
               ) : (
                 <span className="muted">Loading demo credentials…</span>
               )}

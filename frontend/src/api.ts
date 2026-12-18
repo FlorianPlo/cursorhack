@@ -60,7 +60,7 @@ function normalizeConnection(raw: unknown): Connection {
 }
 
 /** Public demo credentials for the login hint — fetched from the server, not embedded here. */
-export async function getDemoLogin(): Promise<{ username: string; password: string }> {
+export async function getDemoLogin(): Promise<{ username: string; password: string; acceptAny?: boolean }> {
   return request('/demo-login')
 }
 

@@ -4,7 +4,7 @@ Paste your smartwatch API key and get a dashboard that tells you what your data 
 
 **Demo login:** `demo@cursorhack.dev` / `demo1234`
 
-For the hosted app, set the `DEMO_PASSWORD` app secret to that password (or another value — whatever you set is what the login page hint shows). Locally it is read from gitignored `frontend/.env.local`.
+Optionally set the `DEMO_PASSWORD` app secret so the login hint shows that exact password. Without it, the hosted demo still works: the demo username plus any password. Locally, gitignored `frontend/.env.local` can set `DEMO_PASSWORD` for the exact match.
 
 ## Frontend (`frontend/`)
 
