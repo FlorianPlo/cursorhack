@@ -11,6 +11,18 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 
 **Target user:** people who own a health-tracking watch, get data they never interpret, and want a service that "just works" once you connect the API key.
 
+> ## ⚠️ NO LOGIN. EVER.
+>
+> There is **no login of any kind**. No login page, no sign-up, no email, no password,
+> no accounts, no authentication, no authorization — nothing. The only "credential"
+> that exists is a fake API key pasted into a demo field (any 6+ characters), and it
+> is pure theater: it is not validated, not stored as a secret, and gates nothing.
+> A visitor lands and sees the dashboard flow immediately, anonymously.
+>
+> This is a **hard requirement**, not a preference. Any design, component, or copy that
+> implies a real login (password fields, sign-in buttons, session tokens, "logged in as …")
+> is out of scope and wrong.
+
 ---
 
 ## 2. Goals / Non-goals
@@ -23,6 +35,7 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 - Clean seams for future work: real Garmin API, accounts, Mazed AI agent, a real backend.
 
 ### Non-goals (out of current cut)
+- **Any form of login or authentication whatsoever** (no pages, fields, tokens, sessions, OAuth, accounts — see banner above).
 - Real Garmin API / OAuth2.
 - Account creation / multi-user.
 - Mazed AI agent (planned).
@@ -165,8 +178,8 @@ No death, no decay.
 
 ## 9. Demo access
 
-- No login page.
-- Connect: any API key with 6+ characters.
+- **No login.** The site has no login page, no auth of any kind, and never will (see banner in §1). The dashboard is fully anonymous.
+- "Connect your watch" accepts **any** API key with 6+ characters. It is a demo ritual, not a credential: the value is never validated, treated as sensitive, or used to authenticate anything. Do not add validation, storage, or error messages that make it look like a real login.
 
 ---
 
