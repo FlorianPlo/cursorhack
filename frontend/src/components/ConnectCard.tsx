@@ -36,7 +36,7 @@ export function ConnectCard({ onConnect, error, initialKey = '' }: ConnectCardPr
           type="text"
           autoComplete="off"
           spellCheck={false}
-          placeholder="Paste your API key"
+          placeholder="Use code demo"
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
           aria-invalid={error ? true : undefined}
