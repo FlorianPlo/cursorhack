@@ -90,11 +90,17 @@ Health doesn’t have to be lonely.
 
 ---
 
-## What’s next: talk to your pet
+## Talk to your pet
 
-A voice-shaped door is already on the dashboard — hold to talk, ask why you’re tired, strike a deal for tomorrow’s steps.
+Tap once and Lumpi picks up. It runs on [Mazed Percept-1](https://percept.mazed.ai), which hears and sees you in real time: interrupt it, or turn on the camera and show it your lunch.
 
-Behind it: a planned **Mazed** health-review agent. The data contract is ready. The conversation is coming.
+Ask why you’re tired and it looks up your numbers. Then it bargains: *walk 6,000 steps today and you can sleep in on Saturday*. Agree, and the deal lands on your dashboard. The model does the talking; code decides which deals are allowed.
+
+```
+browser ── /api/talk/session ──► api (mints a room token)
+   └── WebRTC ──► LiveKit room ◄── agent worker (instructions, health tools, deals)
+                              ◄── Percept-1 by Mazed (hears, sees, speaks)
+```
 
 ---
 
@@ -121,6 +127,54 @@ Behind it: a planned **Mazed** health-review agent. The data contract is ready. 
 3. Meet Lumpi  
 
 Built for people whose wrist tracks everything — and whose brain tracks nothing.
+
+---
+
+## Run it
+
+The dashboard needs no keys:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Open http://127.0.0.1:4791 and connect with the key `demo`.
+
+For the voice coach you need a Mazed API key and a [LiveKit Cloud](https://cloud.livekit.io) project. LiveKit on localhost does not work, because Percept-1 joins the room from outside. Copy the example file and fill in the four keys:
+
+```bash
+cp .env.example .env
+```
+
+Then run these next to the dashboard, each in its own terminal:
+
+```bash
+cd agent && uv run python -m lumpi.api
+```
+
+```bash
+cd agent && uv run python -m lumpi.worker dev
+```
+
+### Deploy
+
+```bash
+docker compose up -d --build
+```
+
+Without `.env` this starts only the dashboard. With it, `COMPOSE_PROFILES=voice` also starts `api` and `agent`. The site must be on https, or browsers won’t allow the microphone. `MAX_CALLS_PER_IP` (12 per hour) counts everyone on the same wifi as one visitor, so raise it before a live demo.
+
+### Tests
+
+```bash
+cd agent && uv run pytest
+```
+
+```bash
+cd frontend && npm test
+```
+
+Both suites read `shared/parity.json`, so the pet you see and the pet you talk to use the same score.
 
 ---
 

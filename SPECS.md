@@ -1,14 +1,14 @@
 # Project SPECS — Lumpi Health
 
-> Product: **Lumpi Health** — health review dashboard + tamagotchi pet  
-> Status: **working spec — MVP version** (branch `dev`)  
-> Deploy model: multi-stage Docker image (Node builds the Vite SPA → nginx serves it). Live: https://health.lumostech.org.
+> Product: **Lumpi Health** — health review dashboard + tamagotchi pet
+> Status: **working spec — MVP version**
+> Deploy model: multi-stage Docker image (Node builds the Vite SPA → nginx serves it). nginx also proxies `/api` to the voice backend. Live: https://health.lumostech.org.
 
 ---
 
 ## 1. Product in one sentence
 
-**Lumpi Health** is a plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi (Lumpi) that visually reflects your current health state** — plus an AI health-review agent (planned, via Mazed) shows you what your watch data actually means.
+**Lumpi Health** is a plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi (Lumpi) that visually reflects your current health state** — plus an AI health-review agent (a voice coach on Mazed's Percept-1) shows you what your watch data actually means.
 
 **Target user:** people who own a health-tracking watch, get data they never interpret, and want a service that "just works" with zero setup.
 
@@ -31,20 +31,21 @@
 ## 2. Goals / Non-goals
 
 ### Goals
-- Static SPA: Vite/React built inside Docker, served by nginx (no Node/npm on the host, no FastAPI in the live deploy).
+- Static SPA: Vite/React built inside Docker, served by nginx (no Node/npm on the host). The dashboard needs no backend: if the voice service is down or not configured, only the talk card changes.
+- **Voice coach**: talk to your pet. It reads the same health data as the dashboard, explains it, and **bargains** with you until you agree on a deal (§10).
 - Frontend dashboard that presents **everything** the health dataset provides, in a box/card layout, responsive (desktop fully visible, mobile stacks + hamburger).
-- A **tamagotchi** whose appearance is **deterministic** from the health data: the daily score sets its **mood**, the points collected over all days set its **evolution form** (§8). No chat, no sound.
+- A **tamagotchi** whose appearance is **deterministic** from the health data: the daily score sets its **mood**, the points collected over all days set its **evolution form** (§8). Its voice comes from §10.
 - Demo flow (MVP): user types the API key `demo` in the connect card → brief compiling screen → full dashboard served from `/sampledata.json`, exactly as if a watch were connected.
 - Any API key other than `demo` → error message that the real API is not yet implemented.
 - The API key field is a normal editable input with a **tooltip** indicating that the key should be `demo`.
-- Clean seams for future work: real Garmin API, accounts, Mazed AI agent, a real backend.
+- Clean seams for future work: real Garmin API, accounts.
 
 ### Non-goals (out of current cut)
 - **Any form of login or authentication whatsoever** (no pages, fields, tokens, sessions, OAuth, accounts — see banner above).
 - Real Garmin API / OAuth2.
 - Account creation / multi-user.
-- Mazed AI agent (planned).
-- Server-side auth, SQLite, or any `/api` on the live site.
+- Server-side auth or a database. Deals live in the browser's `localStorage`.
+- Text chat, languages other than English (Percept-1 is English-only in beta).
 
 ---
 
@@ -60,27 +61,26 @@
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
 | 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ in the pet card; click the pet for the evolution pop-up |
 | 6 | Docker multi-stage deploy: Node build → nginx + `/sampledata.json` | ✅ |
-| 7 | Real Garmin / accounts / Mazed | ❌ (later) |
+| 7 | Voice coach on Mazed Percept-1: explains data, sees the camera, strikes deals | ✅ |
+| 8 | Real Garmin / accounts | ❌ (later) |
 
 ---
 
 ## 4. Architecture (current)
 
 ```
-┌──────── docker image (multi-stage) ────────┐
-│  build:  node  →  npm ci && npm run build   │
-│  runtime: nginx → /var/www/dist (SPA+JSON) │
-└────────────────────────────────────────────┘
-        ▲
-        │ same-origin fetch (after connect)
-┌───────┴────────┐
-│ Browser         │  React SPA
-│ sessionStorage  │  connection status
-│ computeTamagotchi│ in src/score.ts
-└────────────────┘
+Browser (React SPA) ── GET / , /sampledata.json ──► nginx (static files)
+   │                 ── /api/talk/* ──────────────► nginx ──► api     (Python: mints room tokens)
+   │
+   └── WebRTC: mic, camera, voice, transcripts ───► LiveKit Cloud room
+                                                      ▲          ▲
+                              agent worker (Python) ──┘          └── Percept-1 (Mazed)
+                              instructions, health tools, deals      hears, sees, speaks
 ```
 
-**Prod host never installs Node/npm.** `docker compose up -d --build` runs the build stage inside Docker, then starts nginx with the baked-in `site/dist` output.
+`api` and `agent` are the same image (`agent/`) with two commands. Both read the same `sampledata.json` the dashboard shows. LiveKit must be reachable from the internet, because Percept-1 joins the room itself: LiveKit Cloud, not localhost.
+
+**Prod host never installs Node/npm.** `docker compose up -d --build` runs the build stage inside Docker, then starts nginx with the baked-in `site/dist` output. The voice containers get `frontend/public` mounted, so they read the same `sampledata.json`.
 
 ### Data flow
 1. Dashboard opens on the Connect card while connection status is `idle`: an editable API key input (with a tooltip hinting `demo`) and a connect button.
@@ -99,7 +99,10 @@
 | Charts | Chart.js via `react-chartjs-2` |
 | Styling | Plain CSS (dark theme) |
 | Data | Static `sampledata.json` (same shape as `lumpi_demo.json`) |
-| Hosting | Docker: Node build stage + nginx runtime (e.g. https://health.lumostech.org) |
+| Voice model | **Mazed Percept-1** (`livekit-plugins-mazed`), full duplex audio + vision |
+| Voice transport | LiveKit Cloud, `livekit-client` in the browser |
+| Voice backend | Python 3.12, `livekit-agents`, `aiohttp`, managed with `uv` |
+| Hosting | Docker: Node build stage + nginx runtime, plus two Python containers for the voice (e.g. https://health.lumostech.org) |
 
 ### Repo layout
 
@@ -108,13 +111,16 @@ lumpi-health/   # repo may still be named cursorhack on the host
 ├── SPECS.md
 ├── README.md
 ├── Dockerfile               # multi-stage: npm build → nginx
-├── compose.yaml             # prod: build image, join Pangolin network
+├── compose.yaml             # prod: site image + api + agent, joins Pangolin network
 ├── compose.local.yaml       # optional local smoke test on :4780
-├── config/default.conf      # baked into the image
+├── config/default.conf      # baked into the image: static files, /api proxy
 ├── uploadToProd.sh          # git pull && docker compose up -d --build
 ├── lumpi.html               # standalone Lumpi demo page
 ├── live_hr.html / live_hr.js
 ├── garmin_pull.py
+├── .env.example             # MAZED_API_KEY, LIVEKIT_*
+├── shared/parity.json       # score + deal cases, tested in both languages
+├── agent/                   # voice backend (Python)
 ├── lumpi_demo.json
 └── frontend/                # Vite/React source (only place you edit the app)
     ├── public/sampledata.json
@@ -200,9 +206,70 @@ No death, no decay.
 
 ---
 
-## 10. Planned — Mazed AI (not built)
+## 10. Voice coach (Mazed Percept-1)
 
-Health-review agent via Mazed; chat/voice next to the pet. Data contract remains the health payload the dashboard already uses.
+The pet is the agent's body: you talk to **Lumpi**, it knows your data, and it negotiates. "I'll let you sleep in on Saturday if you walk 6,000 steps today."
+
+### 10.1 Behaviour
+- Percept-1 runs as `mazed.realtime.RealtimeModel` inside a LiveKit `AgentSession`. No STT, TTS, VAD or turn detector. Full duplex, so there is no push-to-talk: one tap starts the call, one tap ends it.
+- Lumpi's mood follows the pet state on screen (§8). It opens with the single most important thing in the data, in one or two sentences.
+- **Vision:** the user can turn the camera on ("look at my lunch", "check my squat"). Off by default.
+- **Never invents numbers.** Every figure comes from a tool.
+- **Not a doctor:** no diagnosis, no medication advice. Chest pain, fainting, trouble breathing or thoughts of self-harm end the bargaining: it tells the user to call emergency services (112 in Europe) now.
+
+### 10.2 Bargaining
+The model does the talking; code owns the limits. For each metric the data gives an **opening** ask, a **floor** Lumpi will not go below and a **cap** it will not go above, so it can be talked down but never into something useless or unhealthy.
+
+| Metric | Opening | Floor | Cap |
+|--------|---------|-------|-----|
+| `steps` | step goal | 60% of goal (50% if body battery < 25), and at least 1,000 more than now if the deal is for today | 150% of goal, 100% when run down |
+| `sleep_hours` | 8 | average of the days + 0.5, kept within 6 to 7 | 10 |
+| `bedtime` | average bedtime − 90 min | average − 30 min (latest accepted) | 21:00 (earliest accepted) |
+| `workout_minutes` | 30 | 10 | 60 |
+
+No steps deal for today once the goal is met or the data has reached 21:00: Lumpi offers tomorrow instead.
+
+Run-down rule: with body battery < 25 or under 5 h of sleep, the `steps` cap drops to the goal and `workout_minutes` becomes opening 15, floor 10, cap 20, easy effort only. Steps round to 100, bedtimes to 5 min. If a floor would pass its opening, the opening moves up to the floor; a cap is never easier than the opening. Without the data a range is built on (step goal, sleep, bedtime), Lumpi declines that deal.
+
+### 10.3 Deal
+```ts
+interface Deal {
+  id: string                // 1 to 64 of A-Z a-z 0-9 _ -
+  metric: 'steps' | 'sleep_hours' | 'bedtime' | 'workout_minutes'
+  target: number | string   // "HH:MM" for bedtime
+  day: string               // YYYY-MM-DD, the row in `days` that settles it
+  reward: string            // what the user gets, 1 to 120 characters
+  created_at: string        // ISO 8601
+}
+```
+- `steps` / `workout_minutes`: today or tomorrow. `sleep_hours` / `bedtime`: always tonight, which is **tomorrow's** row (a row holds the night that ended that morning). "Today" is `today.date` in the data.
+- Status is computed, never stored: `kept` when the row meets the target, `missed` when the day is over (or the night's row exists) and it does not, else `open`. `steps` and `workout_minutes` are `open` on the current day until met. A past day with no row is `missed`.
+- Bedtimes compare on a clock that starts at noon, so 23:30 is earlier than 00:30.
+- Workout minutes: sum of `workouts` starting that day, whether or not `days` has that row.
+- Accepted from storage: steps 1 to 100,000, sleep 1 to 16 h, workout 1 to 600 min, rewards as plain text on one line. Both sides drop or refuse anything else.
+- One deal per metric and day: a new one replaces the old one.
+- The browser keeps the last 10 deals in `localStorage` and sends them when a call starts, so Lumpi can praise or tease about old ones.
+
+### 10.4 HTTP (`api`, behind nginx at `/api`)
+| Call | Response |
+|------|----------|
+| `GET /api/talk/status` | `200 {"available": bool, "max_minutes": number}` |
+| `POST /api/talk/session` with `{"deals": Deal[]}` (0 to 10, optional) | `201 {"server_url", "participant_token", "room_name", "max_minutes"}` |
+
+Errors are `{"error": code, "message": text for the user}`: `400 invalid_request`, `413 too_large`, `429 rate_limited`, `429 busy` (call cap reached), `502 livekit_unavailable`, `503 not_configured`. The token is valid for one random room, may publish microphone and camera only, may not publish data, and dispatches the `lumpi` agent with the validated deals and an expiry time as metadata. The agent refuses to start after that time, so a token can't be reused for more calls.
+
+### 10.5 In the room
+- Agent → browser events: LiveKit text stream, topic `lumpi.event`, one JSON object each:
+  - `{"type": "deal", "deal": Deal}`: a sealed deal
+  - `{"type": "focus", "section": id}`: Lumpi is talking about this card. `id` is one of `sleep`, `steps`, `heart`, `hrv`, `stress`, `body-battery`, `workouts`, `squat`
+  - `{"type": "error", "code": "voice_unavailable"}`: Percept-1 could not start or dropped out, or the health data can't be read
+  - `{"type": "ended", "reason": "time_limit"}`
+- A network dropout loses the rest of the sentence Percept-1 is saying. The agent then asks for that sentence again, at most once every 10 s.
+- Transcripts: standard `lk.transcription` text streams. Agent state: `lk.agent.state` attribute; it says `listening` before Percept-1 has joined, so the call counts as live only once Lumpi first speaks. Percept-1's own participant (`lk.publish_on_behalf`) carries listening sounds: play its audio, don't list it as a person.
+
+### 10.6 Cost and privacy
+- The site is public, so calls are limited: 12 calls per hour per IP (`MAX_CALLS_PER_IP`) and 60 in total, a cap on simultaneous calls (`MAX_ACTIVE_CALLS`, default 5, counting unused tokens), and a hard call length (`MAX_CALL_MINUTES`, default 10; the goodbye starts 30 s earlier).
+- Keys stay in `.env` on the server. The talk card says, before the call, that audio, camera (if on) and the health data go to LiveKit and Mazed.
 
 ---
 
@@ -213,4 +280,7 @@ Health-review agent via Mazed; chat/voice next to the pet. Data contract remains
 3. Disconnect returns to the Connect card.
 4. Every domain in the sample has a card; all 7 days are shown without refetching (no 30d mode exists).
 5. Pet state matches `computeTamagotchi` on the sample data.
-6. No `/api` dependency on the live site.
+6. The dashboard works with no `/api` at all; the talk card then says voice is unavailable.
+7. With keys set: one tap starts a call, Lumpi greets with a true fact from the data, and a sealed deal appears on the dashboard.
+8. The agent refuses deals outside §10.2, whatever the user says.
+9. Score, state and deal status match `shared/parity.json` in both Python and TypeScript.

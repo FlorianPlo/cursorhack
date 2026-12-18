@@ -1,6 +1,6 @@
 import type { HealthPayload, PetState, Tamagotchi } from './types'
 
-// Deterministic pet score — same weights as SPECS.md §9.
+// Deterministic pet score — same weights as SPECS.md §8.
 const WEIGHTS = { sleep: 0.35, activity: 0.25, heart: 0.2, stress: 0.15, other: 0.05 }
 
 const clamp = (v: number) => Math.max(0, Math.min(100, v))
