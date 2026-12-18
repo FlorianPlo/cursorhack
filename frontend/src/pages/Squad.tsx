@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Header } from '../components/Header'
+import { HoverPlay, LiveFill, LiveNumber } from '../components/HoverPlay'
 import { Pet } from '../components/Pet'
 import {
   badges,
@@ -54,7 +55,7 @@ export default function Squad() {
               </button>
             </div>
 
-            <div className="squad__panel">
+            <HoverPlay className="squad__panel">
               <p className="muted">{challenge.periodLabel}</p>
               <p className="squad__goal">{challenge.goalLabel}</p>
               <div
@@ -65,23 +66,29 @@ export default function Squad() {
                 aria-valuenow={clamped}
                 aria-label="Squad challenge progress"
               >
-                <span className="progress__fill" style={{ width: `${clamped}%` }} />
+                <LiveFill className="progress__fill" value={clamped} />
               </div>
               <p className="squad__progress-copy">
                 {formatChallengeCount(challenge.current, challenge.unit)} of{' '}
                 {formatChallengeCount(challenge.goal, challenge.unit)} {challenge.unit} as a squad ({pct}%)
               </p>
               <p className="squad__reward">{challenge.reward}</p>
-            </div>
+            </HoverPlay>
 
             <ol className="leaderboard">
               {leaderboard.map((person, i) => (
-                <li key={person.id} className={`leaderboard__row${person.isYou ? ' leaderboard__row--you' : ''}`}>
+                <HoverPlay
+                  as="li"
+                  key={person.id}
+                  className={`leaderboard__row${person.isYou ? ' leaderboard__row--you' : ''}`}
+                >
                   <span className="leaderboard__rank">{i + 1}</span>
                   <Pet state="okay" size={36} bodyColor={person.color} still />
                   <span className="leaderboard__name">{person.name}</span>
-                  <span className="leaderboard__steps">{person.steps.toLocaleString('en-US')} steps</span>
-                </li>
+                  <span className="leaderboard__steps">
+                    <LiveNumber value={person.steps} /> steps
+                  </span>
+                </HoverPlay>
               ))}
             </ol>
 

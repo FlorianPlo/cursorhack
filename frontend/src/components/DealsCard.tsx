@@ -3,6 +3,7 @@ import { dealResult, dealStatus, type Deal, type DealStatus } from '../deals'
 import { dayLabel, num } from '../format'
 import type { HealthPayload } from '../types'
 import { Card } from './Card'
+import { HoverPlay, LiveFill } from './HoverPlay'
 
 const COLLAPSED_COUNT = 3
 
@@ -96,7 +97,7 @@ function DealRow({ deal, status, data, sealed, onRemove }: DealRowProps) {
         <span className={`deal__stamp deal__stamp--${status}`}>{STATUS[status].label}</span>
       </div>
       {progress && (
-        <>
+        <HoverPlay>
           <div
             className="progress"
             role="progressbar"
@@ -105,12 +106,15 @@ function DealRow({ deal, status, data, sealed, onRemove }: DealRowProps) {
             aria-valuemax={progress.target}
             aria-valuenow={Math.min(progress.value, progress.target)}
           >
-            <span className="progress__fill deal__fill" style={{ width: `${Math.min(100, (progress.value / progress.target) * 100)}%` }} />
+            <LiveFill
+              className="progress__fill deal__fill"
+              value={Math.min(100, (progress.value / progress.target) * 100)}
+            />
           </div>
           <p className="hint">
             {num(progress.value)} of {num(progress.target)} {deal.metric === 'steps' ? 'steps' : 'min'} so far
           </p>
-        </>
+        </HoverPlay>
       )}
       <div className="deal__foot">
         <p className="deal__reward">

@@ -1,7 +1,9 @@
 import { dayLabel, duration, mean, num, workoutDate, workoutType } from '../format'
 import { theme } from '../theme'
 import type { HealthDay, HealthPayload, HealthToday } from '../types'
+import { HoverReplayContext, useHoverReplay } from '../useHoverReplay'
 import { Card } from './Card'
+import { HoverPlay, LiveFill, LiveNumber } from './HoverPlay'
 import { HeartRateTrace, MetricChart } from './MetricChart'
 
 const SLEEP_TARGET_HOURS = 7
@@ -28,12 +30,22 @@ function Delta({ value, base, unit, higherIsBetter }: { value: number; base: num
   )
 }
 
-function Stat({ value, unit, tone }: { value: string; unit?: string; tone?: 'good' | 'bad' }) {
+function Stat({
+  value,
+  digits = 0,
+  unit,
+  tone,
+}: {
+  value: number
+  digits?: number
+  unit?: string
+  tone?: 'good' | 'bad'
+}) {
   return (
-    <div className={`stat ${tone ?? ''}`}>
-      <span className="stat__value">{value}</span>
+    <HoverPlay className={`stat ${tone ?? ''}`}>
+      <LiveNumber className="stat__value" value={value} digits={digits} />
       {unit && <span className="stat__unit">{unit}</span>}
-    </div>
+    </HoverPlay>
   )
 }
 
@@ -43,7 +55,7 @@ export function SleepCard({ data }: { data: HealthPayload }) {
   return (
     <Card id="sleep" title="Sleep" subtitle={rangeLabel(days)}>
       <div className="card__summary">
-        <Stat value={num(today.sleep_hours, 1)} unit="h last night" tone={short ? 'bad' : 'good'} />
+        <Stat value={today.sleep_hours} digits={1} unit="h last night" tone={short ? 'bad' : 'good'} />
         <p className="muted">
           {today.bedtime} <span aria-label="to">→</span> {today.wake_time}
         </p>
@@ -74,9 +86,9 @@ export function StepsCard({ data }: { data: HealthPayload }) {
   const reached = today.steps >= today.step_goal
   return (
     <Card id="steps" title="Steps" subtitle={rangeLabel(days)}>
-      <div className="card__summary">
+      <HoverPlay className="card__summary">
         <div className="stat">
-          <span className="stat__value">{num(today.steps)}</span>
+          <LiveNumber className="stat__value" value={today.steps} />
           <span className="stat__unit">/ {num(today.step_goal)} goal</span>
         </div>
         <div
@@ -87,10 +99,10 @@ export function StepsCard({ data }: { data: HealthPayload }) {
           aria-valuemax={100}
           aria-valuenow={Math.round(pct)}
         >
-          <span className="progress__fill" style={{ width: `${pct}%`, background: reached ? theme.lime : theme.coral }} />
+          <LiveFill className="progress__fill" value={pct} style={{ background: reached ? theme.lime : theme.coral }} />
         </div>
         <MovementAlert today={today} />
-      </div>
+      </HoverPlay>
       <MetricChart
         kind="bar"
         label="Steps"
@@ -108,7 +120,7 @@ export function HeartCard({ data }: { data: HealthPayload }) {
   return (
     <Card id="heart" title="Heart rate" subtitle={rangeLabel(days)}>
       <div className="card__summary">
-        <Stat value={num(today.resting_hr)} unit="bpm resting" />
+        <Stat value={today.resting_hr} unit="bpm resting" />
         <p className="muted">
           Max today <strong className="text">{num(today.max_hr)} bpm</strong>
         </p>
@@ -131,7 +143,7 @@ export function HrvCard({ data }: { data: HealthPayload }) {
   return (
     <Card id="hrv" title="HRV" subtitle={rangeLabel(days)}>
       <div className="card__summary">
-        <Stat value={num(today.hrv)} unit="ms" />
+        <Stat value={today.hrv} unit="ms" />
         <p className="muted">Heart rate variability overnight. Higher usually means better recovered.</p>
         <Delta value={today.hrv} base={baseline(data, (d) => d.hrv)} unit="ms" higherIsBetter />
       </div>
@@ -159,7 +171,7 @@ export function StressCard({ data }: { data: HealthPayload }) {
   return (
     <Card id="stress" title="Stress" subtitle={rangeLabel(days)}>
       <div className="card__summary">
-        <Stat value={num(today.stress_avg)} unit={`avg · ${stressLevel(today.stress_avg)}`} tone={today.stress_avg > 50 ? 'bad' : undefined} />
+        <Stat value={today.stress_avg} unit={`avg · ${stressLevel(today.stress_avg)}`} tone={today.stress_avg > 50 ? 'bad' : undefined} />
         <p className="muted">Stress score, 0 to 100.</p>
         <Delta value={today.stress_avg} base={baseline(data, (d) => d.stress_avg)} unit="pts" higherIsBetter={false} />
       </div>
@@ -177,14 +189,25 @@ export function StressCard({ data }: { data: HealthPayload }) {
 function Battery({ value }: { value: number }) {
   const v = Math.max(0, Math.min(100, value))
   const color = v < 25 ? theme.coral : v < 50 ? theme.coralSoft : theme.lime
+  const { progress, playing, bind } = useHoverReplay()
   return (
-    <div className="battery" role="meter" aria-label="Body battery" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}>
-      <div className="battery__body">
-        <div className="battery__fill" style={{ width: `${v}%`, background: color }} />
-        <span className="battery__text">{v}</span>
+    <HoverReplayContext.Provider value={progress}>
+      <div
+        className={`battery${playing ? ' battery--playing' : ''}`}
+        role="meter"
+        aria-label="Body battery"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={v}
+        {...bind}
+      >
+        <div className="battery__body">
+          <LiveFill className="battery__fill" value={v} style={{ background: color }} />
+          <LiveNumber className="battery__text" value={v} />
+        </div>
+        <div className="battery__cap" />
       </div>
-      <div className="battery__cap" />
-    </div>
+    </HoverReplayContext.Provider>
   )
 }
 
@@ -273,7 +296,7 @@ export function SquatCard({ data }: { data: HealthPayload }) {
   return (
     <Card id="squat" title="Last squat set" subtitle={`${seconds} s`}>
       <div className="card__summary">
-        <Stat value={num(Math.max(...bpm))} unit="bpm peak" />
+        <Stat value={Math.max(...bpm)} unit="bpm peak" />
         <p className="muted">
           Started at <strong className="text">{bpm[0]} bpm</strong>, ended at{' '}
           <strong className="text">{bpm[bpm.length - 1]} bpm</strong>

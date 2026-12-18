@@ -1,7 +1,9 @@
 import type { Call } from '../talk/call'
 import { useCallState } from '../talk/useTalk'
 import type { HealthPayload, Tamagotchi } from '../types'
+import { HoverReplayContext, useHoverReplay } from '../useHoverReplay'
 import { EvolvingPet } from './Evolution'
+import { HoverPlay, LiveFill, LiveNumber } from './HoverPlay'
 import { Pet } from './Pet'
 import { bubbleText, isInCall, PET_LOOK } from './petLook'
 
@@ -15,29 +17,38 @@ function ScoreRing({ score }: { score: number }) {
   const r = 42
   const circumference = 2 * Math.PI * r
   const clamped = Math.max(0, Math.min(100, score))
+  const { progress, playing, bind } = useHoverReplay()
+  const shown = clamped * progress
   return (
-    <div className="score-ring" role="img" aria-label={`Health score ${clamped} out of 100`}>
-      <svg viewBox="0 0 100 100" width="112" height="112">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--border)" strokeWidth="8" />
-        <circle
-          className="score-ring__value"
-          cx="50"
-          cy="50"
-          r={r}
-          fill="none"
-          stroke={scoreColor(clamped)}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - clamped / 100)}
-          transform="rotate(-90 50 50)"
-        />
-      </svg>
-      <div className="score-ring__label">
-        <span className="score-ring__number">{clamped}</span>
-        <span className="score-ring__max">/ 100</span>
+    <HoverReplayContext.Provider value={progress}>
+      <div
+        className={`score-ring${playing ? ' score-ring--playing' : ''}`}
+        role="img"
+        aria-label={`Health score ${clamped} out of 100`}
+        {...bind}
+      >
+        <svg viewBox="0 0 100 100" width="112" height="112">
+          <circle cx="50" cy="50" r={r} fill="none" stroke="var(--border)" strokeWidth="8" />
+          <circle
+            className="score-ring__value"
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke={scoreColor(clamped)}
+            strokeWidth="8"
+            strokeLinecap={shown < 1 ? 'butt' : 'round'}
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - shown / 100)}
+            transform="rotate(-90 50 50)"
+          />
+        </svg>
+        <div className="score-ring__label">
+          <LiveNumber className="score-ring__number" value={clamped} />
+          <span className="score-ring__max">/ 100</span>
+        </div>
       </div>
-    </div>
+    </HoverReplayContext.Provider>
   )
 }
 
@@ -47,6 +58,27 @@ const SUB_LABELS = [
   ['heart', 'Heart'],
   ['stress', 'Stress'],
 ] as const
+
+function Subscores({ scores }: { scores: NonNullable<Tamagotchi['sub_scores']> }) {
+  return (
+    <HoverPlay>
+      <ul className="subscores">
+        {SUB_LABELS.map(([key, label]) => {
+          const value = Math.round(scores[key])
+          return (
+            <li key={key}>
+              <span className="subscores__label">{label}</span>
+              <span className="subscores__track">
+                <LiveFill className="subscores__fill" value={value} style={{ background: scoreColor(value) }} />
+              </span>
+              <LiveNumber className="subscores__value" value={value} />
+            </li>
+          )
+        })}
+      </ul>
+    </HoverPlay>
+  )
+}
 
 interface PetCardProps {
   data: HealthPayload
@@ -90,25 +122,7 @@ export function PetCard({ data, pet, call, sealedId }: PetCardProps) {
           </div>
         </div>
 
-        {pet.sub_scores && (
-          <ul className="subscores">
-            {SUB_LABELS.map(([key, label]) => {
-              const value = Math.round(pet.sub_scores![key])
-              return (
-                <li key={key}>
-                  <span className="subscores__label">{label}</span>
-                  <span className="subscores__track">
-                    <span
-                      className="subscores__fill"
-                      style={{ width: `${Math.max(0, Math.min(100, value))}%`, background: scoreColor(value) }}
-                    />
-                  </span>
-                  <span className="subscores__value">{value}</span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        {pet.sub_scores && <Subscores scores={pet.sub_scores} />}
       </div>
     </div>
   )

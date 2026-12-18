@@ -13,6 +13,7 @@
   --header-h: 68px;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   color-scheme: dark;
   font-family: var(--font-body);
@@ -126,12 +127,12 @@ code {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    transform 0.1s ease,
+    transform 0.12s var(--ease-out),
     opacity 0.15s ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 
 .btn:disabled,
@@ -302,11 +303,16 @@ code {
   cursor: pointer;
   transition:
     background-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.12s var(--ease-out);
 }
 
 .segmented button:hover {
   color: var(--text);
+}
+
+.segmented button:active {
+  transform: scale(0.97);
 }
 
 .segmented button[aria-pressed='true'] {
@@ -329,6 +335,11 @@ code {
   background: var(--card);
   color: var(--text);
   cursor: pointer;
+  transition: transform 0.12s var(--ease-out);
+}
+
+.menu__toggle:active {
+  transform: scale(0.97);
 }
 
 .burger {
@@ -481,6 +492,7 @@ code {
   font: 700 36px/1.05 var(--font-head);
   letter-spacing: -0.02em;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat.good .stat__value {
@@ -550,6 +562,7 @@ code {
   display: block;
   height: 100%;
   border-radius: inherit;
+  background: var(--lime);
   transition: width 0.6s ease;
 }
 
@@ -597,6 +610,11 @@ code {
   font: 700 22px var(--font-head);
   color: var(--text);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.battery--playing .battery__fill {
+  transition: none;
 }
 
 .battery__cap {
@@ -1492,6 +1510,11 @@ code {
 
 .score-ring__number {
   font: 700 32px/1 var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-ring--playing .score-ring__value {
+  transition: none;
 }
 
 .score-ring__max {
@@ -1538,6 +1561,10 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+.subscores__fill {
+  transition: none;
+}
+
 .connect {
   display: grid;
   gap: 14px;
@@ -1559,6 +1586,15 @@ code {
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--card-raised);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .provider:hover {
+    border-color: #353d4a;
+  }
 }
 
 .provider__mark {
@@ -1933,6 +1969,7 @@ code {
   font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .spot-map {
@@ -2170,8 +2207,20 @@ code {
 
   .pet-button__pet .lp-all,
   .pet-button__pet .lp-eyes,
-  .call-bar {
+  .call-bar,
+  .btn,
+  .menu__toggle,
+  .segmented button,
+  .score-ring__value,
+  .progress__fill,
+  .battery__fill {
     transition: none;
+  }
+
+  .btn:active:not(:disabled),
+  .menu__toggle:active,
+  .segmented button:active {
+    transform: none;
   }
 
   .pet__z {
