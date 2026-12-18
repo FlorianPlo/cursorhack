@@ -126,5 +126,6 @@ Built for people whose wrist tracks everything — and whose brain tracks nothin
 
 <p align="center">
   <sub>Hackathon-born. Spec-driven. Pet-approved.</sub><br>
-  <a href="https://health.lumostech.org">Launch demo</a> · <a href="SPECS.md">Read the SPECS</a>
+  <a href="https://health.lumostech.org">Launch demo</a> · <a href="SPECS.md">Read the SPECS</a><br>
+  <sub>Ship with Docker: <code>docker compose up -d --build</code> — Node builds the SPA inside the image; nginx serves it. No npm on the host.</sub>
 </p>

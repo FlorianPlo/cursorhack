@@ -1,0 +1,12 @@
+# Optional local smoke test (no Pangolin):
+#   docker compose -f compose.local.yaml up -d --build
+# Then open http://127.0.0.1:4780
+
+services:
+  proxy:
+    container_name: cursorhack-local
+    build: .
+    image: cursorhack:local
+    ports:
+      - "4780:80"
+    restart: unless-stopped

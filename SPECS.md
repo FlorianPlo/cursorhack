@@ -1,7 +1,7 @@
 # Project SPECS — Health Review Agent + Smartwatch Dashboard
 
 > Status: **working spec — MVP version** (branch `dev`)
-> Deploy model: static build → nginx serves `index.html` + `/sampledata.json` (live: https://health.lumostech.org).
+> Deploy model: multi-stage Docker image (Node builds the Vite SPA → nginx serves it). Live: https://health.lumostech.org.
 
 ---
 
@@ -30,7 +30,7 @@ A plug-and-play health review service: open the dashboard and it just works — 
 ## 2. Goals / Non-goals
 
 ### Goals
-- Static SPA: Vite/React build served by nginx (no Node, no FastAPI in the live deploy).
+- Static SPA: Vite/React built inside Docker, served by nginx (no Node/npm on the host, no FastAPI in the live deploy).
 - Frontend dashboard that presents **everything** the health dataset provides, in a box/card layout, responsive (desktop fully visible, mobile stacks + hamburger).
 - A **tamagotchi** whose appearance is **deterministic** from the health data: the daily score sets its **mood**, the points collected over all days set its **evolution form** (§8). No chat, no sound.
 - Demo flow (MVP): user types the API key `demo` in the connect card → brief compiling screen → full dashboard served from `/sampledata.json`, exactly as if a watch were connected.
@@ -58,7 +58,7 @@ A plug-and-play health review service: open the dashboard and it just works — 
 | 4 | Charts over the 7 days of sample data (no range toggle — 7d is everything) | ✅ |
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
 | 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ Evolution card next to the pet card |
-| 6 | Static deploy: nginx + `/sampledata.json` | ✅ |
+| 6 | Docker multi-stage deploy: Node build → nginx + `/sampledata.json` | ✅ |
 | 7 | Real Garmin / accounts / Mazed | ❌ (later) |
 
 ---
@@ -66,10 +66,10 @@ A plug-and-play health review service: open the dashboard and it just works — 
 ## 4. Architecture (current)
 
 ```
-┌────────────── nginx ──────────────┐
-│  /              → SPA (index.html) │
-│  /sampledata.json → health JSON    │
-└───────────────────────────────────┘
+┌──────── docker image (multi-stage) ────────┐
+│  build:  node  →  npm ci && npm run build   │
+│  runtime: nginx → /var/www/dist (SPA+JSON) │
+└────────────────────────────────────────────┘
         ▲
         │ same-origin fetch (after connect)
 ┌───────┴────────┐
@@ -78,6 +78,8 @@ A plug-and-play health review service: open the dashboard and it just works — 
 │ computeTamagotchi│ in src/score.ts
 └────────────────┘
 ```
+
+**Prod host never installs Node/npm.** `docker compose up -d --build` runs the build stage inside Docker, then starts nginx with the baked-in `site/dist` output.
 
 ### Data flow
 1. Dashboard opens on the Connect card while connection status is `idle`: an editable API key input (with a tooltip hinting `demo`) and a connect button.
@@ -96,7 +98,7 @@ A plug-and-play health review service: open the dashboard and it just works — 
 | Charts | Chart.js via `react-chartjs-2` |
 | Styling | Plain CSS (dark theme) |
 | Data | Static `sampledata.json` (same shape as `lumpi_demo.json`) |
-| Hosting | nginx (e.g. https://health.lumostech.org) |
+| Hosting | Docker: Node build stage + nginx runtime (e.g. https://health.lumostech.org) |
 
 ### Repo layout
 
@@ -104,22 +106,26 @@ A plug-and-play health review service: open the dashboard and it just works — 
 cursorhack/
 ├── SPECS.md
 ├── README.md
-├── compose.yaml             # nginx → ./site/ → /var/www/
-├── config/default.conf
+├── Dockerfile               # multi-stage: npm build → nginx
+├── compose.yaml             # prod: build image, join Pangolin network
+├── compose.local.yaml       # optional local smoke test on :4780
+├── config/default.conf      # baked into the image
+├── uploadToProd.sh          # git pull && docker compose up -d --build
 ├── lumpi.html               # standalone Lumpi demo page
-├── live_hr.html / live_hr.js # live heart rate from a watch over Bluetooth
-├── garmin_pull.py           # pulls real Garmin data (local use)
+├── live_hr.html / live_hr.js
+├── garmin_pull.py
 ├── lumpi_demo.json
-├── frontend/                # Vite/React source
-│   ├── public/sampledata.json
-│   └── src/
-│       ├── api.ts           # browser-only session + fetch('/sampledata.json')
-│       ├── score.ts         # computeTamagotchi()
-│       ├── lumpi.js         # Lumpi: points, evolution forms, SVG drawing
-│       ├── pages/
-│       └── components/
-└── site/dist/               # `npm run build` output (nginx document root)
+└── frontend/                # Vite/React source (only place you edit the app)
+    ├── public/sampledata.json
+    └── src/
+        ├── api.ts
+        ├── score.ts
+        ├── lumpi.js         # Lumpi: points, evolution forms, SVG drawing
+        ├── pages/
+        └── components/
 ```
+
+`site/dist/` is **not** committed. It appears only as a local/Docker build artifact.
 
 ---
 
@@ -201,7 +207,7 @@ Health-review agent via Mazed; chat/voice next to the pet. Data contract remains
 
 ## 11. Acceptance criteria
 
-1. Static build deployed under nginx loads at the live URL.
+1. `docker compose up -d --build` produces an image that serves the SPA under nginx at the live URL (no Node on the host).
 2. **On load, the dashboard shows the Connect card** with an editable API key input whose tooltip hints `demo`. Typing `demo` → compiling screen → full dashboard from `/sampledata.json`. Typing anything else → error "Real API is not yet implemented" with the ability to retry.
 3. Disconnect returns to the Connect card.
 4. Every domain in the sample has a card; all 7 days are shown without refetching (no 30d mode exists).

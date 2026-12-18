@@ -1,13 +1,12 @@
 services:
   proxy:
     container_name: cursorhack
-    image: nginx:stable-trixie
+    build: .
+    image: cursorhack:local
     restart: unless-stopped
-    volumes:
-      - ./site/:/var/www/
-      - ./config/:/etc/nginx/conf.d/
     networks:
       - pangolin
+
 networks:
   pangolin:
     external: true
