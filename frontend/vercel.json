@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "buildCommand": "VITE_USE_MOCK=true npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
