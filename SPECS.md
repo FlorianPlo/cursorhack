@@ -52,7 +52,7 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 | 3 | Single-page dashboard: cards for every dataset domain | ✅ |
 | 4 | Charts over the 7 days of sample data (no range toggle — 7d is everything) | ✅ |
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
-| 5b | Tamagotchi evolution (Lumpi, four forms) | 🟡 built in `lumpi.js` / `lumpi.html`, not in the dashboard yet |
+| 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ Evolution card next to the pet card |
 | 6 | Static deploy: nginx + `/sampledata.json` | ✅ |
 | 7 | Real Garmin / accounts / Mazed | ❌ (later) |
 
@@ -100,7 +100,6 @@ cursorhack/
 ├── README.md
 ├── compose.yaml             # nginx → ./site/ → /var/www/
 ├── config/default.conf
-├── lumpi.js                 # Lumpi: points, evolution forms, SVG drawing
 ├── lumpi.html               # standalone Lumpi demo page
 ├── live_hr.html / live_hr.js # live heart rate from a watch over Bluetooth
 ├── garmin_pull.py           # pulls real Garmin data (local use)
@@ -110,6 +109,7 @@ cursorhack/
 │   └── src/
 │       ├── api.ts           # browser-only session + fetch('/sampledata.json')
 │       ├── score.ts         # computeTamagotchi()
+│       ├── lumpi.js         # Lumpi: points, evolution forms, SVG drawing
 │       ├── pages/
 │       └── components/
 └── site/dist/               # `npm run build` output (nginx document root)
@@ -151,7 +151,7 @@ Header badge after connect: **Source: Garmin · data until HH:MM** (from `today.
 
 Same composite score as before (weights: Sleep 35%, Activity 25%, Heart 20%, Stress 15%, Other 5%). States: asleep / happy (≥85) / okay (70–84) / tired (50–69) / sick (&lt;50). Computed in `src/score.ts`.
 
-The dashboard still draws the older pet (`components/Pet.tsx`). Lumpi below is its planned replacement.
+The pet card shows today's mood (`components/Pet.tsx`). The Evolution card next to it (`components/EvolutionCard.tsx`) shows the current form, progress to the next one, all four forms, and a replay of the week.
 
 ### Evolution (Lumpi)
 
@@ -168,9 +168,10 @@ The dashboard still draws the older pet (`components/Pet.tsx`). Lumpi below is i
 - Between two forms the pet grows slightly with progress to the next one.
 - Thresholds are tuned so the 7-day demo dataset shows two evolutions (2026-12-14 and 2026-12-17). Raise them for real use.
 - The total is recomputed from the days in the JSON; nothing is stored. Once real data uses a rolling window, the total has to be persisted or the pet could shrink.
+- All forms share the dashboard pet's look: no outlines, one body colour per mood (same values as `petLook.ts`), ink face, antenna. Lump is that pet, only smaller. Later forms add feet and arms, then a tail and belly, then a ruff, big fists and a heart.
 - When the form changes, the outline flickers between old and new, then the new form pops in. Skipped for users who prefer reduced motion.
 - **Usage:** `drawLumpi({ stage, mood, growth })` returns an SVG string; `grow(days)` returns score, points, form and mood per day; `evolve(el, from, to)` plays the transition.
-- **Open:** `lumpi.js` scores days with slightly different ranges than `src/score.ts`. Use one of them when Lumpi moves into the dashboard, or score and mood can disagree.
+- The dashboard passes `computeTamagotchi` to `grow`, so points and mood match the health score on screen. Only the standalone `lumpi.html` uses the scorer inside `lumpi.js`.
 
 No death, no decay.
 

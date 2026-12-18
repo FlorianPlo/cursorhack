@@ -924,6 +924,86 @@ code {
   font-size: 22px;
 }
 
+.evolution {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px 36px;
+}
+
+.evolution__pet {
+  flex: 1 1 200px;
+  max-width: 240px;
+  margin: 16px auto 0;
+}
+
+.evolution__info {
+  flex: 2 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.evolution__name {
+  font: 700 30px/1.1 var(--font-head);
+  margin-bottom: 4px;
+}
+
+.evolution__track {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.evolution__track span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--lime);
+  transition: width 0.4s ease;
+}
+
+.evolution__forms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.evolution__forms li {
+  display: grid;
+  align-content: start;
+  padding: 12px 2px 8px;
+  border-radius: 12px;
+}
+
+.evolution__forms li[aria-current] {
+  background: var(--border);
+}
+
+.evolution__forms .hint {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.evolution__forms .lp {
+  width: 72%;
+  margin: 0 auto 6px;
+}
+
+.evolution__forms .lp-flat {
+  --lp-flat: #4a5361;
+}
+
 .score-ring {
   position: relative;
   width: 112px;
@@ -1416,7 +1496,8 @@ code {
 /* ---------- Responsive ---------- */
 
 @media (min-width: 680px) {
-  .card--pet {
+  .card--pet,
+  .card--evolution {
     grid-column: span 2;
   }
 
