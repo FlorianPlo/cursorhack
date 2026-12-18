@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Lumpi</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0E4547; --sun: #FFD23F; --milk: #FFF8E1; --coral: #FF6B57; --line: 5px }
+  * { box-sizing: border-box; margin: 0 }
+  body { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; background: var(--sun); color: var(--ink); font: 500 1.125rem/1.45 Gabarito, system-ui, sans-serif; overflow-x: hidden }
+  main { display: grid; grid-template-columns: minmax(19rem, 26rem) 1fr; gap: 2rem; padding: 2.5rem clamp(1.25rem, 5vw, 5rem) 0; max-width: 86rem; width: 100%; margin: auto auto 0 }
+  h1 { font: 400 clamp(3.25rem, 6.5vw, 5.5rem)/.95 'Bagel Fat One', system-ui; letter-spacing: -.01em }
+  #say { margin: 1.4rem 0 1.2rem; max-width: 34ch; min-height: 4.4em }
+  h2 { font-size: 1.125rem; font-weight: 700; margin-bottom: .5rem }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none }
+  button:focus-visible { outline: 4px solid var(--coral); outline-offset: 3px }
+
+  #bar { height: 1.5rem; border: var(--line) solid var(--ink); border-radius: 1rem; background: var(--milk); overflow: hidden }
+  #fill { height: 100%; width: 0; background: var(--coral); transition: width .5s cubic-bezier(.3, 1.4, .5, 1) }
+  #left { margin: .35rem 0 1.6rem }
+
+  #week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-bottom: .9rem }
+  #week button { padding: .3rem 0; border-radius: .7rem; font-weight: 700 }
+  #week i { display: flex; align-items: end; height: 4.5rem; margin: 0 22% .25rem }
+  #week i::before { content: ''; width: 100%; height: calc(var(--s) * 1%); min-height: .4rem; background: var(--ink); border-radius: .35rem .35rem 0 0 }
+  #week .later i::before { opacity: .25 }
+  #week [aria-pressed=true] { background: var(--milk) }
+  #week [aria-pressed=true] i::before { background: var(--coral) }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding-bottom: 2rem }
+  #play { background: var(--ink); color: var(--milk); font-weight: 700; padding: .6rem 1.3rem; border-radius: 2rem }
+  #play:active { transform: scale(.96) }
+
+  #stage { position: relative; align-self: end }
+  #pet { max-width: 43rem; margin: 0 auto -1.1%; position: relative }
+  #pet .lp { width: 100%; max-height: 66svh }
+  #burst { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; display: none }
+  #burst.on { display: block }
+  #burst line { stroke: var(--ink); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 70 400; animation: ray .55s cubic-bezier(.2, .7, .3, 1) both }
+  #burst line:nth-child(even) { stroke: var(--coral); stroke-width: 16 }
+  @keyframes ray { from { stroke-dashoffset: 0 } 80% { opacity: 1 } to { stroke-dashoffset: -230; opacity: 0 } }
+  .pop { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 50% 100% }
+  @keyframes pop { from { transform: scale(1.12, .8) } }
+  .lp-flat { --lp-flat: #fff }
+
+  footer { background: var(--milk); border-top: 10px solid var(--ink); position: relative; z-index: 1 }
+  footer > div { max-width: 86rem; margin: auto; padding: 1rem clamp(1.25rem, 5vw, 5rem) 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: end; justify-content: space-between }
+  #forms { display: grid; grid-template-columns: repeat(4, minmax(0, 8.5rem)); gap: .5rem; flex: 1 1 30rem }
+  #forms button { padding: .4rem .3rem .5rem; border-radius: 1rem; line-height: 1.2 }
+  #forms b { display: block }
+  #forms .lp-flat { --lp-flat: var(--ink) }
+  #forms [aria-pressed=true], #moods [aria-pressed=true] { background: var(--sun) }
+  #moods { display: flex; flex-wrap: wrap; gap: .15rem; margin-left: -.8rem }
+  #moods button { padding: .45rem .8rem; border-radius: 2rem; font-weight: 700 }
+  @media (hover: hover) { #week button:hover, #forms button:hover, #moods button:hover { background: #ffe68a } }
+
+  @media (max-width: 50rem) {
+    main { grid-template-columns: 1fr; gap: 0; padding-top: 1.5rem }
+    #info { display: contents }
+    #head { order: 0 } #stage { order: 1; margin-bottom: 1.5rem } #controls { order: 2 }
+    #say { margin-bottom: 0 }
+    #pet .lp { max-height: 46svh }
+    #forms { gap: 0 } #forms button { font-size: .95rem }
+  }
+  @media (prefers-reduced-motion: reduce) { #burst.on { display: none } .pop { animation: none } #fill { transition: none } }
+</style>
+
+<main>
+  <div id="info">
+    <div id="head"><h1 id="name">Lumpi</h1><p id="say" aria-live="polite">Loading the week</p></div>
+    <div id="controls">
+      <div id="bar"><div id="fill"></div></div>
+      <p id="left"></p>
+      <h2>Points per day</h2>
+      <div id="week"></div>
+      <div class="row"><button id="play">Play the week</button></div>
+    </div>
+  </div>
+  <div id="stage">
+    <svg id="burst" viewBox="-250 -250 500 500" aria-hidden="true"></svg>
+    <div id="pet"></div>
+  </div>
+</main>
+<footer><div>
+  <div id="forms"></div>
+  <div><h2>Try a mood</h2><div id="moods"></div></div>
+</div></footer>
+
+<script type="module">
+  import { STAGES, MOODS, drawLumpi, evolve, grow } from './lumpi.js'
+  const $ = id => document.getElementById(id)
+  const DATA = new URLSearchParams(location.search).get('data') ?? './lumpi_demo.json'
+
+  let days, log, day, shown = null, playing = 0
+
+  const weekday = (date, style) => new Date(date + 'T12:00').toLocaleDateString('en', { weekday: style })
+  const REASON = { happy: 'Feeling great.', okay: 'Doing fine.', tired: 'Worn out.', sick: 'Not well.' }
+
+  async function show(next) {
+    const before = shown
+    shown = next
+    paintButtons()
+    const evolved = await evolve($('pet'), before, next)
+    if (shown !== next) return
+    $('name').textContent = STAGES[next.stage].name
+    if (evolved) {
+      for (const [el, cls] of [[$('burst'), 'on'], [$('pet'), 'pop']]) { el.classList.remove(cls); el.getBoundingClientRect(); el.classList.add(cls) }
+    }
+  }
+
+  function showDay(i) {
+    day = i
+    const d = days[i], l = log[i], next = STAGES[l.stage + 1]
+    $('say').textContent = `${REASON[l.mood]} ${weekday(d.date, 'long')} brought ${d.sleep_hours} hours of sleep and ${d.steps.toLocaleString('en')} steps, worth ${l.gained} points.`
+    $('fill').style.width = l.growth * 100 + '%'
+    $('left').textContent = next ? `${next.from - l.points} points until ${next.name}` : 'Fully grown'
+    return show({ stage: l.stage, growth: l.growth, mood: l.mood })
+  }
+
+  function preview(change) {
+    stop()
+    const next = { ...shown, ...change }
+    if (change.stage != null) next.growth = .5
+    day = null
+    $('say').textContent = `A preview of ${STAGES[next.stage].name} when ${next.mood}. Pick a day to go back to the real week.`
+    show(next)
+  }
+
+  function stop() { playing++; $('play').textContent = 'Play the week' }
+
+  async function play() {
+    if ($('play').textContent === 'Stop') return stop()
+    const run = ++playing
+    $('play').textContent = 'Stop'
+    for (let i = 0; i < days.length; i++) {
+      await showDay(i)
+      await new Promise(r => setTimeout(r, 1900))
+      if (run !== playing) return
+    }
+    stop()
+  }
+
+  function paintButtons() {
+    document.querySelectorAll('#week button').forEach((b, i) => { b.ariaPressed = i === day; b.className = day != null && i > day ? 'later' : '' })
+    document.querySelectorAll('#forms button').forEach((b, i) => b.ariaPressed = i === shown.stage)
+    document.querySelectorAll('#moods button').forEach((b, i) => b.ariaPressed = MOODS[i] === shown.mood)
+  }
+
+  function button(parent, html, onclick) {
+    const b = document.createElement('button')
+    b.innerHTML = html; b.onclick = onclick
+    $(parent).append(b)
+    return b
+  }
+
+  $('burst').innerHTML = Array.from({ length: 18 }, (_, i) =>
+    `<line x1="0" y1="-130" x2="0" y2="-430" transform="rotate(${i * 20 + (i % 3) * 4})"/>`).join('')
+
+  try {
+    const res = await fetch(DATA)
+    if (!res.ok) throw new Error(res.status)
+    days = (await res.json()).days
+    log = grow(days)
+    const reached = log.at(-1).stage
+    days.forEach((d, i) => button('week', `<i style="--s:${log[i].score}"></i>${weekday(d.date, 'short')}`, () => { stop(); showDay(i) })
+      .setAttribute('aria-label', `${weekday(d.date, 'long')}, ${log[i].score} points`))
+    STAGES.forEach((s, i) => button('forms',
+      drawLumpi({ stage: i, flat: i > reached, still: true, label: '' }) + `<b>${s.name}</b>${s.from ? `${s.from} points` : 'Start'}`, () => preview({ stage: i })))
+    MOODS.forEach(m => button('moods', m[0].toUpperCase() + m.slice(1), () => preview({ mood: m })))
+    $('play').onclick = play
+    showDay(days.length - 1)
+  } catch (e) {
+    $('controls').hidden = true
+    $('say').textContent = `Could not load the health data (${e.message}). Check that ${DATA} is there, then reload.`
+    $('pet').innerHTML = drawLumpi({ mood: 'asleep' })
+  }
+</script>
+</html>

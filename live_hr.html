@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Lumpi live heart rate</title>
+<style>
+  body { font: 18px system-ui; max-width: 34rem; margin: 12vh auto; padding: 0 1rem; text-align: center; color: #1d2b24; background: #f4f7f2 }
+  #bpm { font-size: 8rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums }
+  button { font: inherit; padding: .7rem 1.4rem; border: 0; border-radius: .6rem; background: #1f6f4a; color: #fff; cursor: pointer }
+  canvas { width: 100%; height: 120px; margin: 1.5rem 0 }
+</style>
+<h1>Live heart rate</h1>
+<div><span id="bpm">--</span> bpm</div>
+<canvas id="chart" width="1000" height="240"></canvas>
+<button id="go">Connect watch</button>
+<p id="status" role="status">Turn on Broadcast Heart Rate on the watch first.</p>
+<p id="range"></p>
+<script type="module">
+  import { connectHR } from './live_hr.js'
+  const $ = id => document.getElementById(id)
+  const points = []
+  let first = null, peak = 0, session = null
+
+  function onBpm(bpm) {
+    first ??= bpm
+    peak = Math.max(peak, bpm)
+    points.push(bpm)
+    if (points.length > 120) points.shift()
+    $('bpm').textContent = bpm
+    $('range').textContent = `Started at ${first}, peak ${peak}`
+    const c = $('chart'), g = c.getContext('2d')
+    const lo = Math.min(...points) - 5, hi = Math.max(...points) + 5
+    g.clearRect(0, 0, c.width, c.height)
+    g.beginPath()
+    points.forEach((p, i) => g.lineTo(i / 119 * c.width, c.height - (p - lo) / (hi - lo) * c.height))
+    g.lineWidth = 6; g.strokeStyle = '#1f6f4a'; g.stroke()
+  }
+
+  $('go').onclick = async () => {
+    if (session) { session.stop(); session = null; $('go').textContent = 'Connect watch'; return }
+    try {
+      session = await connectHR(onBpm, s => {
+        $('status').textContent = s
+        if (s === 'disconnected') { session = null; $('go').textContent = 'Connect watch' }
+      })
+      $('go').textContent = 'Disconnect'
+    } catch (e) { $('status').textContent = e.message }
+  }
+</script>
+</html>

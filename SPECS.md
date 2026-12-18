@@ -21,7 +21,7 @@ A health dashboard: open it and a dashboard — including a **tamagotchi that vi
 ### Goals
 - Dockerized product: **one nginx container** (compose file), serving the built frontend and the data JSON. No application server, no database.
 - Frontend dashboard that presents **everything** the health dataset provides, in a box/card layout, responsive (desktop fully visible, mobile stacks + hamburger).
-- A **tamagotchi** whose appearance is **deterministic** from the user's current health (composite score). No evolution, no chat, no sound.
+- A **tamagotchi** whose appearance is **deterministic** from the health data: the daily score sets its **mood**, the points collected over all days set its **evolution form** (§9). No chat, no sound.
 - An honest architecture: all displayed data comes from a **single JSON data call** to `https://health.lumostech.org/sampledata.json` (served same-origin by nginx, see §4). Nothing hard-coded into the UI.
 - Clean, clearly-marked seams for the future work: real Garmin API, account creation, Mazed AI agent.
 
@@ -29,7 +29,7 @@ A health dashboard: open it and a dashboard — including a **tamagotchi that vi
 - Real Garmin API integration (OAuth2). Final scope, not in the 18:00 build.
 - Account creation / signup / login. No users at all in MVP.
 - Mazed AI agent integration (bargaining health agent, voice/audio). Planned, not in the 18:00 build.
-- Backend application server (no FastAPI), database, persistence, real-time updates, mid-session tamagotchi changes, mobile push, i18n, theming beyond one minimal theme.
+- Backend application server (no FastAPI), database, persistence, real-time updates, mobile push, i18n, theming beyond one minimal theme.
 
 ---
 
@@ -40,7 +40,7 @@ A health dashboard: open it and a dashboard — including a **tamagotchi that vi
 | 1 | Single-page dashboard: boxes/cards presenting every dataset domain | ✅ |
 | 2 | Data: single JSON fetched from `https://health.lumostech.org/sampledata.json` (via nginx), loading state during fetch | ✅ |
 | 3 | Charts (hover tooltips) + range toggle (e.g. 7d / 30d, if dataset supports) | ✅ |
-| 4 | Tamagotchi: deterministic state from composite health score (computed frontend-side) | ✅ |
+| 4 | Tamagotchi: deterministic mood + evolution form from the health data (computed frontend-side) | ✅ |
 | 5 | Docker: compose file with nginx serving the built frontend + the data JSON | ✅ |
 | 6 | Deploy: clone repo on server → `docker compose up -d` → live URL | ✅ |
 | 7 | Real Garmin integration | ❌ (final scope) |
@@ -79,13 +79,13 @@ A health dashboard: open it and a dashboard — including a **tamagotchi that vi
 1. **nginx** — the only server (`compose.yaml`, one service). Serves the static frontend at `/` and the data JSON at `/sampledata.json` from the same `site/dist` directory. The live host is `health.lumostech.org` (behind Pangolin, TLS terminated upstream), so the data call is exactly `https://health.lumostech.org/sampledata.json` — same origin, no CORS.
 2. **React SPA frontend** — Vite build → static files (`dist/`, shipped in the repo). Single page: the dashboard. All displayed data comes from the one JSON fetch; component state drives the loading UI, range toggle, and tamagotchi render.
 3. **Data JSON** — `https://health.lumostech.org/sampledata.json` is the **source of truth** for domains/metrics. The dashboard boxes are built from whatever domains/metrics the JSON actually contains.
-4. **Tamagotchi widget** — frontend component; its state is a **pure frontend function** of the composite health score computed from the fetched JSON, so the rule lives in one place (a single module in `frontend/src`).
+4. **Tamagotchi widget** — frontend component; its mood and form are a **pure frontend function** of the fetched JSON. Scoring, evolution and drawing live in one dependency-free module, `lumpi.js` (demo page: `lumpi.html`).
 
 ### 4.2 Data flow (MVP)
 
 1. Browser loads `/` → dashboard renders a **loading/compiling state**.
 2. Frontend fetches `/sampledata.json` (→ `https://health.lumostech.org/sampledata.json`) → full dataset arrives.
-3. Frontend computes the composite health score → renders all domain boxes with charts + the tamagotchi in its deterministic state.
+3. Frontend computes the composite health score → renders all domain boxes with charts + the tamagotchi in its deterministic mood and form.
 4. Range toggle (7d/30d) re-filters the **already-fetched** JSON client-side. No second data call, no polling, no refresh loop.
 
 ---
@@ -114,6 +114,8 @@ cursorhack/
 │   └── default.conf     # serves site/dist at / (incl. /sampledata.json)
 ├── site/
 │   └── dist/            # built Vite output (index.html + assets) + sampledata.json — the data call target
+├── lumpi.js             # the pet: scoring, evolution, SVG drawing (moves to frontend/src/ once that exists)
+├── lumpi.html           # standalone demo page for the pet
 ├── lumpi_demo.json      # working copy of the dataset, deployed as site/dist/sampledata.json
 └── frontend/            # Vite + React project (source of site/dist/)
     ├── package.json
@@ -121,7 +123,7 @@ cursorhack/
     └── src/
         ├── main.tsx
         ├── data.ts      # fetch /sampledata.json, types, range filtering
-        ├── health.ts    # composite score + tamagotchi state (deterministic, one place)
+        ├── lumpi.js     # composite score + tamagotchi mood, form and drawing (deterministic, one place)
         ├── pages/ (Dashboard.tsx)
         └── components/ (Tamagotchi.tsx, HealthBox.tsx, MetricChart.tsx, SourceBadge.tsx)
 ```
@@ -158,7 +160,7 @@ Conventions: same origin (no CORS config needed); no auth (none exists); no othe
 - **Desktop:** whole dashboard visible, no scroll-jumps.
 - **Mobile:** boxes stack vertically; **hamburger menu** appears (saves horizontal space) → slim nav with section anchors.
 - One box per dataset domain + special boxes:
-  - **Tamagotchi box** (prominent, first on the page) — character + its current state.
+  - **Tamagotchi box** (prominent, first on the page) — character, its form and mood, and the points left until the next form.
   - **Source badge** (small, persistent): "source: Garmin sample data • fetched <time>" — the honesty marker that the data came through a data call, not the DOM.
   - **Loading/compiling state** — while `GET /sampledata.json` is in flight, the dashboard shows a "compiling your health data…" state.
 - **A bit interactive (scope):** chart hover tooltips, a range toggle (7d/30d — if the dataset range supports it), subtle hover states on boxes. No tabs, no drawers, no more.
@@ -167,14 +169,16 @@ Conventions: same origin (no CORS config needed); no auth (none exists); no othe
 One chart per domain box (line for time-series metrics, bars for daily aggregates, etc.). Data from the single JSON fetch; range toggle re-filters client-side. Every domain in the dataset must be visible — dashboard completeness is a demo criterion.
 
 ### 8.4 Tamagotchi component
-- 2D, **a little adorable** (simple SVG/emoji-based character, subtle CSS idle animation — no external animation lib, no sound).
-- **Deterministic** — appearance is a pure function of the health state computed in `frontend/src/health.ts` from the fetched data. No randomness, no evolution, no mid-session changes (data is fetched once per page load; state is stable for the session).
+- 2D, **a little adorable** (flat inline SVG character, CSS idle animation per mood — no external animation lib, no sound).
+- **Deterministic** — appearance is a pure function of the fetched data, computed in `lumpi.js`. No randomness. Data is fetched once per page load, so the current form and mood are stable for the session; only replaying past days or previewing a form/mood changes what is shown.
+- **Evolution moment:** when the shown form changes, the outline flickers between old and new form, then the new one pops in. Skipped for users who prefer reduced motion.
+- **Usage:** `drawLumpi({ stage, mood, growth })` returns an SVG string; `grow(days)` returns score, points, form and mood per day; `evolve(el, from, to)` plays the transition.
 
 ---
 
 ## 9. Tamagotchi rules (frontend-computed)
 
-**Composite health score, 0–100** (deterministic; weights adjustable in one constant in `frontend/src/health.ts`):
+**Composite health score, 0–100** (deterministic; weights adjustable in one constant in `lumpi.js`):
 
 | Domain | Weight |
 |--------|--------|
@@ -182,21 +186,45 @@ One chart per domain box (line for time-series metrics, bars for daily aggregate
 | Activity (steps/movement) | 25% |
 | Heart rate (resting HR trend) | 20% |
 | Stress | 15% |
-| Other available (HRV, VO2max, readiness, …) | 5% (redistributed if absent) |
+| HRV | 5% |
 
-Each domain maps to a 0–100 sub-score (normalized against its healthy band, derived from the data itself); the score is the weighted sum. **Final per-domain formulas are tuned at build time against the real dataset** — the contract is: `0 ≤ score ≤ 100`, higher = healthier, deterministic.
+Each domain maps linearly to a 0–100 sub-score, clamped at both ends; the score is the weighted sum, rounded. A missing metric hands its weight to the others.
 
-**States (deterministic mapping):**
+| Domain | 0 at | 100 at |
+|--------|------|--------|
+| Sleep | 3 h | 8 h |
+| Activity | 0 steps | the day's step goal |
+| Resting HR | 10 bpm above the lowest in the dataset | the lowest in the dataset |
+| Stress | 60 | 25 |
+| HRV | 30 | 55 |
 
-| Condition | State |
+Sleep quality is not scored yet: the dataset only has duration.
+
+**Moods (deterministic, from the shown day's score):**
+
+| Condition | Mood |
 |-----------|-------|
-| data indicates the user is currently in a sleep window | `asleep` |
+| data indicates the user is currently in a sleep window (**drawn, not triggered by data yet**) | `asleep` |
 | score ≥ 85 | `happy` |
 | 70–84 | `okay` |
 | 50–69 | `tired` |
 | < 50 | `sick` |
 
-No death/decay, no resurrection — look is a function of current health, period.
+**Evolution (deterministic, from all days so far):** each day adds its score to a running points total.
+
+| Form | From points |
+|------|-------------|
+| Lump | 0 |
+| Lumpi | 200 |
+| Lumpador | 380 |
+| Lumperator | 900 |
+
+- Points only go up, so the pet never de-evolves. A bad day shows in the mood, not the form.
+- Between two forms the pet grows slightly with progress to the next one.
+- Thresholds are tuned so the 7-day demo dataset shows two evolutions (2026-12-14 and 2026-12-17). Raise them for real use.
+- The total is recomputed from the days in the JSON; nothing is stored. Once real data uses a rolling window, the total has to be persisted or the pet could shrink.
+
+No death, no decay.
 
 ---
 
@@ -278,7 +306,7 @@ docker compose up -d
 1. Cloning the repo and running `docker compose up -d` produces a live site at `https://health.lumostech.org` on the server.
 2. On load, the dashboard shows the loading/compiling state, then the full dashboard after the JSON fetch.
 3. Dashboard contains a box for **every** domain in the sampledata JSON, with charts, hover tooltips, and a working range toggle.
-4. Tamagotchi renders in a state consistent with the score (verify: recompute score by hand from the JSON → same state).
+4. Tamagotchi renders in a state consistent with the score (verify: recompute score and points by hand from the JSON → same mood and form).
 5. The only data call is `https://health.lumostech.org/sampledata.json` — no personal data in the repo, no hard-coded health numbers in the frontend.
 6. README has: build/run steps, one-paragraph product pitch.
 
@@ -290,7 +318,7 @@ docker compose up -d
 |---|-----------|
 | A1 | No backend application code, no database, no auth at all in MVP. "Backend" = nginx serving static code + the data JSON. |
 | A2 | The data JSON is fetched same-origin at `/sampledata.json`, served by nginx from `site/dist/` — i.e. `https://health.lumostech.org/sampledata.json` itself (no CORS, no proxy). |
-| A3 | Charts: Chart.js. Tamagotchi: simple SVG/emoji character + CSS idle animation, no animation library. Frontend = React 18 + Vite SPA. |
+| A3 | Charts: Chart.js. Tamagotchi: inline SVG character + CSS animation, no animation library. Frontend = React 18 + Vite SPA. |
 | A4 | Compose file (`compose.yaml`) uses `nginx:stable-trixie` with volume mounts, on the external `pangolin` network behind Pangolin TLS (no Dockerfile, no image build at deploy time); `site/dist/` is committed to the repo after a local `npm run build`. |
 | A5 | "A bit interactive" = chart tooltips + range toggle + hover states. Nothing more. |
 | A6 | Mazed section stays *planned* (not built); the LLM is configured via the Mazed API, and voice/audio come from the harness — confirmed understanding, no action in MVP. |
