@@ -49,10 +49,10 @@ No accounts. No login. Nothing to “manage.” Open it, see it, close it.
 ### → [health.lumostech.org](https://health.lumostech.org)
 
 1. Open the link  
-2. Enter any key with 6+ characters  
+2. Connect your watch on the welcome card  
 3. Meet your pet  
 
-That’s it. The key is a demo ritual — not a real login.
+No account. No password. One step — and your week lights up.
 
 ---
 
