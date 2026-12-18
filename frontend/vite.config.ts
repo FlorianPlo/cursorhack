@@ -9,9 +9,7 @@ import { defineConfig, type Plugin } from 'vite'
 function localApiPlugin(): Plugin {
   return {
     name: 'cursorhack-local-api',
-    async configureServer(server) {
-      const { loadLocalEnv } = await import('./api/_lib/load-env.js' as string)
-      ;(loadLocalEnv as () => void)()
+    configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = req.url || ''
         if (!url.startsWith('/api')) return next()

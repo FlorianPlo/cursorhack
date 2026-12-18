@@ -2,9 +2,7 @@
 
 Paste your smartwatch API key and get a dashboard that tells you what your data actually means, plus a small pet whose mood follows your health score. An AI health coach (powered by Mazed) is planned next to the pet. See [SPECS.md](SPECS.md) for the full product and architecture spec.
 
-**Demo login:** `demo@cursorhack.dev` / `demo1234`
-
-Optionally set the `DEMO_PASSWORD` app secret so the login hint shows that exact password. Without it, the hosted demo still works: the demo username plus any password. Locally, gitignored `frontend/.env.local` can set `DEMO_PASSWORD` for the exact match.
+**Demo access:** open the app and tap **Continue as demo user** — no password.
 
 ## Frontend (`frontend/`)
 
@@ -21,12 +19,11 @@ npm run lint
 
 ### Data & auth
 
-All UI data goes through `src/api.ts` (`getDemoLogin`, `login`, `logout`, `me`, `getConnections`, `connectGarmin`, `getHealth`, `getTamagotchi`). Components never hold health numbers of their own. Demo credentials and session cookies are handled only in `frontend/api/` (never in the client bundle).
+All UI data goes through `src/api.ts` (`loginAsDemo`, `logout`, `me`, `getConnections`, `connectGarmin`, `getHealth`, `getTamagotchi`). Components never hold health numbers of their own. Sessions use an httpOnly cookie set by `POST /api/auth/demo`.
 
 | Call | Endpoint | Response |
 |---|---|---|
-| `getDemoLogin()` | `GET /api/demo-login` | `{username, password}` for the login hint |
-| `login(u, p)` | `POST /api/auth/login` `{username, password}` | user; 401 on wrong credentials; sets httpOnly session cookie |
+| `loginAsDemo()` | `POST /api/auth/demo` | demo user; sets httpOnly session cookie |
 | `logout()` | `POST /api/auth/logout` | clears session cookie |
 | `me()` | `GET /api/me` | `{username}`; 401 sends the user to `/login` |
 | `getConnections()` | `GET /api/connections` | `{provider, status, last_fetched_at}` |

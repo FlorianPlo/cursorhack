@@ -59,13 +59,9 @@ function normalizeConnection(raw: unknown): Connection {
   }
 }
 
-/** Public demo credentials for the login hint — fetched from the server, not embedded here. */
-export async function getDemoLogin(): Promise<{ username: string; password: string; acceptAny?: boolean }> {
-  return request('/demo-login')
-}
-
-export async function login(username: string, password: string): Promise<User> {
-  return request<User>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) })
+/** One-click demo entry — no username or password. */
+export async function loginAsDemo(): Promise<User> {
+  return request<User>('/auth/demo', { method: 'POST', body: '{}' })
 }
 
 export async function logout(): Promise<void> {

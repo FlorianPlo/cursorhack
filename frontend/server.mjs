@@ -2,10 +2,8 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadLocalEnv } from './api/_lib/load-env.js'
 import { routeApi } from './api/_lib/handlers.js'
 
-loadLocalEnv()
 
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))

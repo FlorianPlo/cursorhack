@@ -7,14 +7,9 @@ let cachedSecret
 
 function secret() {
   if (cachedSecret) return cachedSecret
-  if (process.env.SESSION_SECRET) {
-    cachedSecret = process.env.SESSION_SECRET
-  } else if (process.env.DEMO_PASSWORD) {
-    // Stable across serverless instances without asking the user for a separate session key.
-    cachedSecret = createHmac('sha256', 'cursorhack-session').update(process.env.DEMO_PASSWORD).digest('hex')
-  } else {
-    cachedSecret = randomBytes(32).toString('hex')
-  }
+  // Prefer SESSION_SECRET when the host provides one; otherwise a per-process key
+  // (never derived from a user password). Ephemeral across cold starts is fine for this demo.
+  cachedSecret = process.env.SESSION_SECRET || randomBytes(32).toString('hex')
   return cachedSecret
 }
 

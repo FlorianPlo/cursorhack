@@ -14,32 +14,12 @@ function requireUser(req, res) {
   return session
 }
 
+/** One-click demo entry — no password, no credential returned to the client. */
 export async function handleDemoLogin(req, res) {
-  if (req.method !== 'GET') return methodNotAllowed(res)
-  // Public demo credentials by design — served at runtime, not baked into the client bundle.
-  const demo = getDemoUser()
-  sendJson(res, 200, {
-    username: demo.username,
-    // Sample-data mode (no DEMO_PASSWORD): any non-empty password works; hint uses a stand-in.
-    password: demo.acceptAny ? 'demo' : demo.password,
-    acceptAny: demo.acceptAny,
-  })
-}
-
-export async function handleLogin(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res)
   if (refuseCrossSiteWrite(req)) return sendError(res, 403, 'Forbidden')
   const demo = getDemoUser()
-  const body = await readJson(req)
-  if (!body) return sendError(res, 400, 'Expected JSON body')
-  const username = String(body.username ?? '').trim().toLowerCase()
-  const password = String(body.password ?? '')
   await wait(350)
-  const okUser = username === demo.username
-  const okPass = demo.acceptAny ? password.length > 0 : password === demo.password
-  if (!okUser || !okPass) {
-    return sendError(res, 401, 'Wrong username or password.')
-  }
   const cookie = sessionCookie({
     username: demo.username,
     connection: { provider: 'garmin', status: 'idle', last_fetched_at: null },
@@ -104,8 +84,7 @@ export async function handleTamagotchi(req, res) {
 
 export async function routeApi(req, res, pathname) {
   const path = pathname.replace(/^\/api/, '') || '/'
-  if (path === '/demo-login') return handleDemoLogin(req, res)
-  if (path === '/auth/login') return handleLogin(req, res)
+  if (path === '/auth/demo') return handleDemoLogin(req, res)
   if (path === '/auth/logout') return handleLogout(req, res)
   if (path === '/me') return handleMe(req, res)
   if (path === '/connections') return handleConnections(req, res)
