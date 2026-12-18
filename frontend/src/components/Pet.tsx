@@ -123,15 +123,20 @@ interface PetProps {
   /** `null` renders the dormant pet shown before any data exists. */
   state: PetState | null
   size?: number
+  /** Override body colour (e.g. squad leaderboard). */
+  bodyColor?: string
+  /** Skip idle animation (tiny list pets). */
+  still?: boolean
 }
 
-export function Pet({ state, size = 220 }: PetProps) {
-  const color = state ? PET_LOOK[state].color : '#3A414D'
+export function Pet({ state, size = 220, bodyColor, still = false }: PetProps) {
+  const color = bodyColor ?? (state ? PET_LOOK[state].color : '#3A414D')
   const title = state ? `Your pet looks ${PET_LOOK[state].label.toLowerCase()}` : 'Your pet is waiting for data'
+  const look = state ?? 'okay'
 
   return (
     <svg
-      className={`pet pet--${state ?? 'dormant'}`}
+      className={`pet pet--${state ?? 'dormant'}${still ? ' pet--still' : ''}`}
       viewBox="0 0 200 200"
       width={size}
       height={size}
@@ -151,8 +156,8 @@ export function Pet({ state, size = 220 }: PetProps) {
           </g>
         )}
 
-        <Eyes state={state} />
-        <Mouth state={state} />
+        <Eyes state={look} />
+        <Mouth state={look} />
 
         {state === 'sick' && (
           <g>

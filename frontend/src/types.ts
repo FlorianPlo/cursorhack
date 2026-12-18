@@ -1,5 +1,3 @@
-export type Range = '7d' | '30d'
-
 export interface HealthDay {
   date: string
   source?: string

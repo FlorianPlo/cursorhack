@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
 import { clockTime } from '../format'
-import type { Connection, Range } from '../types'
+import type { Connection } from '../types'
+
+export interface NavSection {
+  id: string
+  label: string
+  /** If set, navigates to a route instead of an in-page hash. */
+  to?: string
+}
 
 interface HeaderProps {
   connection: Connection | null
-  range: Range
-  onRangeChange: (r: Range) => void
-  showRange: boolean
-  sections: { id: string; label: string }[]
+  sections: NavSection[]
   onDisconnect?: () => void
 }
 
 function Brand() {
   return (
-    <a className="brand" href="#top">
+    <Link className="brand" to="/">
       <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
         <path d="M32 14 L32 6" stroke="#C8F25A" strokeWidth="3" strokeLinecap="round" />
         <circle cx="32" cy="5" r="3.5" fill="#C8F25A" />
@@ -23,27 +28,17 @@ function Brand() {
         <path d="M24 45 Q32 52 40 45" stroke="#0E1116" strokeWidth="3" fill="none" strokeLinecap="round" />
       </svg>
       <span>cursorhack</span>
-    </a>
+    </Link>
   )
 }
 
-function RangeToggle({ range, onChange }: { range: Range; onChange: (r: Range) => void }) {
-  return (
-    <div className="segmented" role="group" aria-label="Date range">
-      {(['7d', '30d'] as const).map((r) => (
-        <button key={r} type="button" aria-pressed={range === r} onClick={() => onChange(r)}>
-          {r}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-export function Header({ connection, range, onRangeChange, showRange, sections, onDisconnect }: HeaderProps) {
+export function Header({ connection, sections, onDisconnect }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const dataUntil = connection?.status === 'connected' ? clockTime(connection.last_fetched_at) : null
   const showDisconnect = connection?.status === 'connected' && onDisconnect
+  const routeLinks = sections.filter((s) => s.to)
+  const hashLinks = sections.filter((s) => !s.to)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -73,7 +68,13 @@ export function Header({ connection, range, onRangeChange, showRange, sections, 
         </div>
 
         <div className="header__right">
-          {showRange && <RangeToggle range={range} onChange={onRangeChange} />}
+          <nav className="header__nav" aria-label="Pages">
+            {routeLinks.map((s) => (
+              <NavLink key={s.id} className="header__nav-link" to={s.to!} end={s.to === '/'}>
+                {s.label}
+              </NavLink>
+            ))}
+          </nav>
           {showDisconnect && (
             <button className="btn btn--ghost header__logout" type="button" onClick={onDisconnect}>
               Disconnect
@@ -98,7 +99,14 @@ export function Header({ connection, range, onRangeChange, showRange, sections, 
             {menuOpen && (
               <nav className="menu__panel" id="mobile-menu" aria-label="Sections">
                 <ul>
-                  {sections.map((s) => (
+                  {routeLinks.map((s) => (
+                    <li key={s.id}>
+                      <Link to={s.to!} onClick={() => setMenuOpen(false)}>
+                        {s.label}
+                      </Link>
+                    </li>
+                  ))}
+                  {hashLinks.map((s) => (
                     <li key={s.id}>
                       <a href={`#${s.id}`} onClick={() => setMenuOpen(false)}>
                         {s.label}

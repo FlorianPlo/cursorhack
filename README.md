@@ -27,5 +27,5 @@ Deploy: `npm run build` fills `site/dist/` (including `sampledata.json`). `compo
 |------|-----------|
 | `getConnections` / `connectGarmin` / `disconnect` | connection status in `sessionStorage`; connect waits ~2 s then loads data |
 | `getData` | `fetch('/sampledata.json')`, memory-cached |
-| `getHealth(range)` | filter cached days for 7d / 30d |
+| `getHealth()` | cached sample (all 7 days — no range toggle) |
 | `getTamagotchi` | `computeTamagotchi` on the cached payload |
