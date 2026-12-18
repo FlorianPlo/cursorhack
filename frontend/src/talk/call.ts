@@ -2,6 +2,7 @@ import type { RemoteAudioTrack, RemoteParticipant, RemoteTrack, TextStreamHandle
 import type { Deal } from '../deals'
 import { TalkError, type TalkSession } from './api'
 import { parseLumpiEvent, type FocusSection } from './events'
+import type { Plan } from './memory'
 import { addChunk, finishTurn, type Turn } from './transcript'
 
 type LiveKit = typeof import('./livekit')
@@ -40,22 +41,27 @@ export interface CallDeps {
 /** What Lumpi can make the dashboard do. */
 export interface CallHandlers {
   onDeal: (deal: Deal) => void
+  onPlan: (plan: Plan) => void
   onFocus: (section: FocusSection) => void
 }
 
 export type Call = ReturnType<typeof createCall>
 
 const JOIN_TIMEOUT_MS = 40_000
-/** How long to wait for the server to hang up after it said time is up, before doing it here. */
+/** How long to wait for the server to hang up after it said the call is over, before doing it here. */
 const HANGUP_GRACE_MS = 15_000
 const MINUTE_MS = 60_000
 
 const NO_CONNECTION = "Couldn't reach Lumpi. Check your internet and try again."
 const DROPPED = 'The connection dropped. Check your internet and try again.'
 const NO_VOICE = "Lumpi's voice isn't working right now. Try again in a few minutes."
-const NO_SHOW = "Lumpi didn't wake up. Try again in a moment."
+const NO_SHOW = "Lumpi didn't pick up. Try again in a moment."
 const LEFT = 'Lumpi left the call.'
 const TIME_UP = "That's all the time for this call. You can start another one."
+const FINISHED = 'Call ended. Talk soon.'
+
+/** Lumpi must hear the user and not the room, its own voice included. */
+const MICROPHONE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true }
 
 const IDLE: CallState = {
   phase: 'idle',
@@ -148,7 +154,7 @@ export function createCall(deps: CallDeps) {
       if (r.closed) return
 
       // Ask for the microphone before anything else: no permission, no session used up.
-      const mic = await lk.createLocalAudioTrack().catch((err: unknown) => {
+      const mic = await lk.createLocalAudioTrack(MICROPHONE).catch((err: unknown) => {
         throw new TalkError(deviceMessage(err, 'microphone'))
       })
       if (r.closed) return mic.stop()
@@ -191,7 +197,8 @@ export function createCall(deps: CallDeps) {
     after: (ms: number, fn: () => void) => unknown,
   ) {
     const { DisconnectReason, RoomEvent, Track } = lk
-    let timeIsUp = false
+    /** Set once the server announced the end. */
+    let goodbye: string | null = null
     let streams = 0
 
     function goLive() {
@@ -260,12 +267,13 @@ export function createCall(deps: CallDeps) {
       const event = parseLumpiEvent(await reader.readAll().catch(() => ''))
       if (r.closed || !event) return
       if (event.type === 'deal') handlers?.onDeal(event.deal)
+      else if (event.type === 'plan') handlers?.onPlan(event.plan)
       else if (event.type === 'focus') handlers?.onFocus(event.section)
       else if (event.type === 'error') close(r, 'error', NO_VOICE)
       else {
         // Lumpi may still be saying goodbye, so let the server hang up.
-        timeIsUp = true
-        after(HANGUP_GRACE_MS, () => close(r, 'ended', TIME_UP))
+        goodbye = event.reason === 'finished' ? FINISHED : TIME_UP
+        after(HANGUP_GRACE_MS, () => close(r, 'ended', goodbye))
       }
     }
 
@@ -282,13 +290,13 @@ export function createCall(deps: CallDeps) {
       .on(RoomEvent.ParticipantDisconnected, (p) => isLumpi(p) && hungUp())
       .on(RoomEvent.Disconnected, (reason) => {
         const onPurpose = reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.PARTICIPANT_REMOVED
-        if (timeIsUp || onPurpose) hungUp()
+        if (goodbye || onPurpose) hungUp()
         else close(r, 'error', state.phase === 'live' ? DROPPED : NO_CONNECTION)
       })
 
     function hungUp() {
       if (state.phase === 'connecting') close(r, 'error', NO_SHOW)
-      else close(r, 'ended', timeIsUp ? TIME_UP : LEFT)
+      else close(r, 'ended', goodbye ?? LEFT)
     }
 
     r.startAudio = () => room.startAudio()

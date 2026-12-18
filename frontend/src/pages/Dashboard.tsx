@@ -5,7 +5,6 @@ import { Card } from '../components/Card'
 import { CompilingScreen } from '../components/CompilingScreen'
 import { ConnectCard } from '../components/ConnectCard'
 import { DealsCard } from '../components/DealsCard'
-import { EvolutionCard } from '../components/EvolutionCard'
 import { Header } from '../components/Header'
 import {
   BodyBatteryCard,
@@ -17,11 +16,15 @@ import {
   StressCard,
   WorkoutsCard,
 } from '../components/HealthCards'
+import { MemoryCard } from '../components/MemoryCard'
 import { DormantPetCard, PetCard } from '../components/PetCard'
 import { CallBar, LockedTalkCard, TalkCard } from '../components/TalkCard'
-import { addDeal, loadDeals, saveDeals } from '../deals'
+import { addDeal, loadDeals, loadRemovedIds, mergeDeals, saveDeals, saveRemovedIds, type Deal } from '../deals'
 import { squadTeaserCopy } from '../mock/social'
+import { bodyLead, planQuestion } from '../talk/lead'
+import { duePlan, showsMemory } from '../talk/memory'
 import { spotlight } from '../talk/spotlight'
+import { useMemory } from '../talk/useMemory'
 import { useTalk } from '../talk/useTalk'
 import type { Connection, HealthPayload, Tamagotchi } from '../types'
 
@@ -60,8 +63,28 @@ export default function Dashboard() {
       setDeals((current) => addDeal(current, deal))
       setSealedId(deal.id)
     },
+    onPlan: (plan) => memory.addPlan(plan),
     onFocus: spotlight,
   })
+
+  const connected = connection?.status === 'connected' && health && pet
+  const onRemembered = useCallback((remembered: Deal[]) => {
+    setDeals((current) => mergeDeals(current, remembered, loadRemovedIds()))
+  }, [])
+  const memory = useMemory(call, Boolean(connected), onRemembered)
+  const due = memory.memory ? duePlan(memory.memory, memory.now) : undefined
+
+  function removeDeal(id: string) {
+    saveRemovedIds([...loadRemovedIds(), id])
+    setDeals((current) => current.filter((d) => d.id !== id))
+  }
+
+  async function forgetEverything() {
+    await memory.forget()
+    setDeals([])
+    setSealedId(null)
+    saveRemovedIds([])
+  }
 
   const loadData = useCallback(async () => {
     const [h, p] = await Promise.all([getHealth(), getTamagotchi()])
@@ -115,13 +138,13 @@ export default function Dashboard() {
     setConnectError(null)
   }
 
-  const connected = connection?.status === 'connected' && health && pet
   const teaser = squadTeaserCopy()
   const sections = [
     { id: 'squad-nav', label: 'Squad', to: '/squad' },
     { id: 'pet', label: 'Your pet' },
     ...(connected ? [] : [{ id: 'connect', label: 'Connect your watch' }]),
     { id: 'talk', label: 'Talk to Lumpi' },
+    ...(connected && showsMemory(memory.memory) ? [{ id: 'memory', label: 'What we agreed' }] : []),
     ...(connected && deals.length ? [{ id: 'deals', label: 'Your deals' }] : []),
     ...(connected ? METRIC_SECTIONS : []),
   ]
@@ -154,16 +177,24 @@ export default function Dashboard() {
           <>
             <div className="grid">
               <Card id="pet" title="Your pet" className="card--pet">
-                <PetCard pet={pet} call={call} sealedId={sealedId} />
+                <PetCard data={health} pet={pet} call={call} sealedId={sealedId} />
               </Card>
-              <EvolutionCard data={health} pet={pet} />
-              <TalkCard call={call} deals={deals} />
+              <TalkCard
+                call={call}
+                deals={deals}
+                lead={due ? planQuestion(due.what) : bodyLead(health, pet)}
+                isPlanDue={due !== undefined}
+                phone={memory.memory?.can_phone ? memory : null}
+              />
+              {showsMemory(memory.memory) && (
+                <MemoryCard memory={memory.memory} now={memory.now} onSettle={memory.settle} onForget={forgetEverything} />
+              )}
               {deals.length > 0 && (
                 <DealsCard
                   deals={deals}
                   data={health}
                   sealedId={sealedId}
-                  onRemove={(id) => setDeals((current) => current.filter((d) => d.id !== id))}
+                  onRemove={removeDeal}
                 />
               )}
               <SleepCard data={health} />

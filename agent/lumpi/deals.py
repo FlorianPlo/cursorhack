@@ -63,10 +63,11 @@ def parse_deals(raw: object) -> list[Deal]:
     return [parse_deal(item) for item in raw]
 
 
-def to_metadata(deals: list[Deal], expires_at: float | None = None) -> str:
-    """How the api hands the deals to the worker, inside the room token."""
+def to_metadata(deals: list[Deal], expires_at: float | None = None, **call: str | None) -> str:
+    """How the api hands a call to the worker. `call` says who it is with and why (§12.5)."""
+    known = {key: value for key, value in call.items() if value is not None}
     return json.dumps(
-        {"deals": [d.to_dict() for d in deals], "expires_at": expires_at},
+        {"deals": [d.to_dict() for d in deals], "expires_at": expires_at} | known,
         ensure_ascii=False,
         separators=(",", ":"),
     )
@@ -92,16 +93,16 @@ def parse_deal(raw: object) -> Deal:
     )
 
 
-def check_reward(value: object) -> str:
+def check_reward(value: object, name: str = "reward") -> str:
     if not isinstance(value, str) or not 1 <= len(reward := value.strip()) <= MAX_REWARD:
-        raise DealError(f"The reward must be 1 to {MAX_REWARD} characters long.")
+        raise DealError(f"The {name} must be 1 to {MAX_REWARD} characters long.")
     # Every "other" category: control, bidi and other invisible characters, lone surrogates.
     # The zero-width joiner is the exception, emoji are built with it.
     if any(
         c != "\u200d" and unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp")
         for c in reward
     ):
-        raise DealError("The reward must be plain text on one line.")
+        raise DealError(f"The {name} must be plain text on one line.")
     return reward
 
 

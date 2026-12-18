@@ -17,5 +17,5 @@ export interface GrowthDay extends LumpiLook {
 
 export const STAGES: { name: string; from: number }[]
 export function grow(days: HealthDay[], scoreOf?: (day: HealthDay) => number): GrowthDay[]
-export function drawLumpi(look: Partial<LumpiLook> & { flat?: boolean; still?: boolean; label?: string }): string
+export function drawLumpi(look: Partial<LumpiLook> & { flat?: boolean; still?: boolean; label?: string; face?: PetState }): string
 export function evolve(el: HTMLElement, from: LumpiLook | null, to: LumpiLook): Promise<boolean>

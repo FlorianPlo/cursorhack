@@ -57,6 +57,7 @@ const createLocalVideoTrack = vi.fn()
 const createSession = vi.fn<CallDeps['createSession']>()
 const onDeal = vi.fn()
 const onFocus = vi.fn()
+const onPlan = vi.fn()
 
 function newCall() {
   const livekit = {
@@ -71,7 +72,7 @@ function newCall() {
     },
   }
   const call = createCall({ loadLiveKit: async () => livekit as never, createSession })
-  call.setHandlers({ onDeal, onFocus })
+  call.setHandlers({ onDeal, onFocus, onPlan })
   return call
 }
 
@@ -190,7 +191,7 @@ describe('call', () => {
     const call = newCall()
     await call.start([])
     await vi.advanceTimersByTimeAsync(40_000)
-    expect(call.getState()).toMatchObject({ phase: 'error', message: "Lumpi didn't wake up. Try again in a moment." })
+    expect(call.getState()).toMatchObject({ phase: 'error', message: "Lumpi didn't pick up. Try again in a moment." })
     expect(FakeRoom.last.disconnect).toHaveBeenCalled()
   })
 
@@ -206,6 +207,11 @@ describe('call', () => {
     timeUp.room.emit(RoomEvent.Disconnected, DisconnectReason.ROOM_DELETED)
     expect(timeUp.call.getState().phase).toBe('ended')
     expect(timeUp.call.getState().message).toContain('all the time')
+
+    const finished = await liveCall()
+    await sendEvent(finished.room, { type: 'ended', reason: 'finished' })
+    finished.room.emit(RoomEvent.ParticipantDisconnected, lumpi('listening'))
+    expect(finished.call.getState()).toMatchObject({ phase: 'ended', message: 'Call ended. Talk soon.' })
 
     const lost = await liveCall()
     lost.room.emit(RoomEvent.Reconnecting)
@@ -228,6 +234,9 @@ describe('call', () => {
     const { call, room } = await liveCall()
     const deal = { id: 'a', metric: 'steps', target: 6000, day: '2026-12-18', reward: 'Sleep in', created_at: '2026-12-18T14:00:00Z' }
     await sendEvent(room, { type: 'deal', deal })
+    const plan = { id: 'p', what: 'Take a nap', check_at: '2026-12-18T15:30:00+01:00', status: 'open', created_at: '2026-12-18T14:00:00Z' }
+    await sendEvent(room, { type: 'plan', plan })
+    expect(onPlan).toHaveBeenCalledWith(plan)
     await sendEvent(room, { type: 'focus', section: 'sleep' })
     expect(onDeal).toHaveBeenCalledWith(deal)
     expect(onFocus).toHaveBeenCalledWith('sleep')

@@ -14,12 +14,24 @@ DUMMY_ENV = {
     "LIVEKIT_API_SECRET": "dummy-secret-that-is-at-least-32-bytes-long",
 }
 
+OWNER = "owner-0123456789abcdef"
+PHONE_ENV = {
+    "LUMPI_OWNER_ID": OWNER,
+    "LUMPI_PHONE_NUMBER": "+431234567",
+    "SIP_ADDRESS": "sip.invalid",
+    "SIP_USERNAME": "dummy",
+    "SIP_PASSWORD": "dummy",
+    "SIP_FROM": "+437654321",
+}
+
 
 @pytest.fixture(autouse=True)
-def clean_env(monkeypatch):
-    """No test sees a developer's real keys or settings."""
+def clean_env(monkeypatch, tmp_path):
+    """No test sees a developer's real keys, settings or memory."""
     for name in (
         *DUMMY_ENV,
+        *PHONE_ENV,
+        "LUMPI_TIMEZONE",
         "MAZED_VOICE",
         "MAX_CALL_MINUTES",
         "MAX_ACTIVE_CALLS",
@@ -27,6 +39,7 @@ def clean_env(monkeypatch):
         "PORT",
     ):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LUMPI_DB", str(tmp_path / "lumpi.db"))
     monkeypatch.setenv("HEALTH_DATA_PATH", str(REPO / "lumpi_demo.json"))
 
 
@@ -35,6 +48,13 @@ def keys(monkeypatch):
     for name, value in DUMMY_ENV.items():
         monkeypatch.setenv(name, value)
     return DUMMY_ENV
+
+
+@pytest.fixture
+def phone_keys(monkeypatch):
+    for name, value in PHONE_ENV.items():
+        monkeypatch.setenv(name, value)
+    return PHONE_ENV
 
 
 @pytest.fixture

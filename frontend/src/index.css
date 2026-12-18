@@ -815,6 +815,11 @@ code {
   }
 }
 
+.talk__lead {
+  font: 700 19px/1.35 var(--font-head);
+  overflow-wrap: anywhere;
+}
+
 .talk__main {
   width: 100%;
   min-height: 52px;
@@ -1067,6 +1072,82 @@ code {
     opacity: 1;
     transform: scale(0.92);
   }
+}
+
+/* What we agreed, and the last calls */
+
+.memory__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.memory__list:focus {
+  outline: none;
+}
+
+.memory__heading {
+  margin-top: 4px;
+  font: 600 13px/1.5 var(--font-body);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.plan {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--page);
+}
+
+.plan--due {
+  border-color: rgba(200, 242, 90, 0.45);
+}
+
+.plan__what {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.memory__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.past-call {
+  font-size: 14px;
+}
+
+.past-call + .past-call {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.past-call__summary {
+  overflow-wrap: anywhere;
+}
+
+.memory__forget {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 400 13px/1.5 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.memory__forget:hover {
+  color: var(--text);
 }
 
 /* Locked placeholders before connecting */
@@ -1594,38 +1675,44 @@ code {
   animation: sweat 2.6s ease-in-out infinite;
 }
 
-/* In a call. `rotate` and `translate` add to the bobbing, which animates `transform`. */
+/* The evolving pet in a call. `rotate` and `translate` add to the bobbing, which animates `transform`. */
 
-.pet__bob {
+.pet-button__pet .lp-all {
   transition: rotate 0.35s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.pet--listening .pet__bob {
+.pet-button__pet--listening .lp-all {
   rotate: -5deg;
 }
 
-.pet__eyes {
+.pet-button__pet .lp-eyes {
   transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.pet--thinking .pet__eyes {
+.pet-button__pet--thinking .lp-eyes {
   translate: 5px -7px;
 }
 
-.pet__talking-mouth {
+.pet-button__pet--speaking .lp-mouth {
+  display: none;
+}
+
+.pet-button__pet--speaking .lp-talk {
+  display: inline;
   transform-box: fill-box;
   transform-origin: 50% 35%;
   transform: scale(1, 0.5);
 }
 
-.pet__signal circle {
-  fill: none;
-  stroke-width: 3;
+.pet-button__pet--listening .lp-ring {
+  display: inline;
+  transform-box: fill-box;
+  transform-origin: center;
   opacity: 0.5;
   animation: signal 1.8s ease-out infinite;
 }
 
-.pet__signal circle:nth-child(2) {
+.pet-button__pet--listening .lp-ring + .lp-ring {
   animation-delay: 0.9s;
 }
 
@@ -2107,14 +2194,13 @@ code {
   .pet__shadow,
   .pet__z,
   .pet__sweat,
-  .pet__signal circle,
   .deal--sealed .deal__stamp,
   .skeleton {
     animation: none !important;
   }
 
-  .pet__bob,
-  .pet__eyes,
+  .pet-button__pet .lp-all,
+  .pet-button__pet .lp-eyes,
   .call-bar {
     transition: none;
   }

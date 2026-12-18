@@ -3,11 +3,11 @@ import { currentPage } from '../talk/transcript'
 import type { PetState } from '../types'
 
 export const PET_LOOK: Record<PetState, { color: string; line: string; label: string }> = {
-  happy: { color: '#C8F25A', line: 'Feeling great today!', label: 'Happy' },
-  okay: { color: '#9BD88A', line: 'Not bad. A walk would be nice.', label: 'Okay' },
-  tired: { color: '#A9B98A', line: 'Yawn… I need more sleep.', label: 'Tired' },
-  sick: { color: '#8FA39A', line: "I don't feel well. Rest and water, please.", label: 'Sick' },
-  asleep: { color: '#A7A3D9', line: 'Zzz…', label: 'Asleep' },
+  happy: { color: '#C8F25A', line: "I'm rested and strong. Let's use it.", label: 'Happy' },
+  okay: { color: '#9BD88A', line: "I'm doing okay. A walk would do us good.", label: 'Okay' },
+  tired: { color: '#A9B98A', line: "I'm running low. We need more sleep tonight.", label: 'Tired' },
+  sick: { color: '#8FA39A', line: "I'm worn out. Rest and water come first.", label: 'Sick' },
+  asleep: { color: '#A7A3D9', line: "I'm asleep.", label: 'Asleep' },
 }
 
 export const isInCall = ({ phase }: CallState) => phase === 'connecting' || phase === 'live'
@@ -15,7 +15,7 @@ export const isInCall = ({ phase }: CallState) => phase === 'connecting' || phas
 /** One line on how the call is going. */
 export function callStatus({ phase, step, message, reconnecting, muted, agent }: CallState): string {
   if (phase === 'idle') return ''
-  if (phase === 'connecting') return step === 'mic' ? 'Allow the microphone when your browser asks.' : 'Waking Lumpi up…'
+  if (phase === 'connecting') return step === 'mic' ? 'Allow the microphone when your browser asks.' : 'Calling Lumpi…'
   if (phase !== 'live') return message ?? 'Call ended.'
   if (reconnecting) return 'Reconnecting…'
   if (muted) return "You're muted"
@@ -34,7 +34,7 @@ export const timeLeft = (minutes: number) => (minutes === 1 ? 'Less than a minut
 
 /** What the pet's speech bubble says during a call. Null means it is thinking. */
 export function bubbleText({ phase, agent, turns }: CallState): string | null {
-  if (phase === 'connecting') return "Hang on, I'm waking up…"
+  if (phase === 'connecting') return "One second, I'm picking up…"
   if (agent === 'thinking') return null
   const last = turns.at(-1)
   if (agent === 'speaking') {
