@@ -4,6 +4,7 @@ import { connectGarmin, disconnect, getConnections, getHealth, getTamagotchi } f
 import { Card } from '../components/Card'
 import { CompilingScreen } from '../components/CompilingScreen'
 import { ConnectCard } from '../components/ConnectCard'
+import { DealsCard } from '../components/DealsCard'
 import { EvolutionCard } from '../components/EvolutionCard'
 import { Header } from '../components/Header'
 import {
@@ -14,11 +15,14 @@ import {
   SquatCard,
   StepsCard,
   StressCard,
-  TalkCard,
   WorkoutsCard,
 } from '../components/HealthCards'
 import { DormantPetCard, PetCard } from '../components/PetCard'
+import { CallBar, LockedTalkCard, TalkCard } from '../components/TalkCard'
+import { addDeal, loadDeals, saveDeals } from '../deals'
 import { squadTeaserCopy } from '../mock/social'
+import { spotlight } from '../talk/spotlight'
+import { useTalk } from '../talk/useTalk'
 import type { Connection, HealthPayload, Tamagotchi } from '../types'
 
 const METRIC_SECTIONS = [
@@ -46,6 +50,18 @@ export default function Dashboard() {
   const [compileDone, setCompileDone] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
   const [lastKey, setLastKey] = useState('')
+
+  const [deals, setDeals] = useState(loadDeals)
+  const [sealedId, setSealedId] = useState<string | null>(null)
+  useEffect(() => saveDeals(deals), [deals])
+
+  const call = useTalk({
+    onDeal(deal) {
+      setDeals((current) => addDeal(current, deal))
+      setSealedId(deal.id)
+    },
+    onFocus: spotlight,
+  })
 
   const loadData = useCallback(async () => {
     const [h, p] = await Promise.all([getHealth(), getTamagotchi()])
@@ -90,6 +106,8 @@ export default function Dashboard() {
   }
 
   async function doDisconnect() {
+    call.reset()
+    setSealedId(null)
     await disconnect()
     setConnection({ provider: 'garmin', status: 'idle', last_fetched_at: null })
     setHealth(null)
@@ -102,8 +120,10 @@ export default function Dashboard() {
   const sections = [
     { id: 'squad-nav', label: 'Squad', to: '/squad' },
     { id: 'pet', label: 'Your pet' },
-    ...(connected ? METRIC_SECTIONS : [{ id: 'connect', label: 'Connect your watch' }]),
-    { id: 'talk', label: 'Talk to your pet' },
+    ...(connected ? [] : [{ id: 'connect', label: 'Connect your watch' }]),
+    { id: 'talk', label: 'Talk to Lumpi' },
+    ...(connected && deals.length ? [{ id: 'deals', label: 'Your deals' }] : []),
+    ...(connected ? METRIC_SECTIONS : []),
   ]
 
   return (
@@ -131,22 +151,33 @@ export default function Dashboard() {
             </button>
           </div>
         ) : connected ? (
-          <div className="grid">
-            <Card id="pet" title="Your pet" className="card--pet">
-              <PetCard pet={pet} />
-            </Card>
-            <EvolutionCard data={health} pet={pet} />
-            <SleepCard data={health} />
-            <StepsCard data={health} />
-            <HeartCard data={health} />
-            <HrvCard data={health} />
-            <StressCard data={health} />
-            <BodyBatteryCard data={health} />
-            <WorkoutsCard data={health} />
-            <SquatCard data={health} />
-            <TalkCard />
-            <SquadTeaser line={teaser.line} />
-          </div>
+          <>
+            <div className="grid">
+              <Card id="pet" title="Your pet" className="card--pet">
+                <PetCard pet={pet} call={call} sealedId={sealedId} />
+              </Card>
+              <EvolutionCard data={health} pet={pet} />
+              <TalkCard call={call} deals={deals} />
+              {deals.length > 0 && (
+                <DealsCard
+                  deals={deals}
+                  data={health}
+                  sealedId={sealedId}
+                  onRemove={(id) => setDeals((current) => current.filter((d) => d.id !== id))}
+                />
+              )}
+              <SleepCard data={health} />
+              <StepsCard data={health} />
+              <HeartCard data={health} />
+              <HrvCard data={health} />
+              <StressCard data={health} />
+              <BodyBatteryCard data={health} />
+              <WorkoutsCard data={health} />
+              <SquatCard data={health} />
+              <SquadTeaser line={teaser.line} />
+            </div>
+            <CallBar call={call} />
+          </>
         ) : (
           <div className="grid">
             <Card id="pet" title="Your pet" className="card--pet">
@@ -155,10 +186,10 @@ export default function Dashboard() {
             <Card id="connect" title="Connect your watch" className="card--connect">
               <ConnectCard onConnect={connect} error={connectError} initialKey={lastKey} />
             </Card>
+            <LockedTalkCard />
             {METRIC_SECTIONS.slice(0, 6).map((s) => (
               <LockedCard key={s.id} title={s.label} />
             ))}
-            <TalkCard />
             <SquadTeaser line={teaser.line} />
           </div>
         )}

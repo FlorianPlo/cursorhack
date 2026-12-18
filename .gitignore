@@ -1,10 +1,16 @@
-.venv/
-__pycache__/
+# secrets: Mazed and LiveKit keys live here
 .env
 .env.*
+!.env.example
 # personal health data, never commit
 lumpi_health.json
 strava_week.json
 # Vite output — produced by `npm run build` locally or by the Docker build stage
 site/dist/
 frontend/dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.DS_Store

@@ -11,6 +11,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4791,
     strictPort: true,
+    // The voice backend. Without it, the talk card says voice is unavailable.
+    proxy: { '/api': 'http://127.0.0.1:8080' },
   },
   preview: {
     host: '127.0.0.1',

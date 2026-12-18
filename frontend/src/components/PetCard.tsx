@@ -1,6 +1,8 @@
+import type { Call } from '../talk/call'
+import { useCallState } from '../talk/useTalk'
 import type { Tamagotchi } from '../types'
 import { Pet } from './Pet'
-import { PET_LOOK } from './petLook'
+import { bubbleText, isInCall, PET_LOOK } from './petLook'
 
 function scoreColor(score: number) {
   if (score >= 70) return 'var(--lime)'
@@ -45,15 +47,33 @@ const SUB_LABELS = [
   ['stress', 'Stress'],
 ] as const
 
-export function PetCard({ pet }: { pet: Tamagotchi }) {
+interface PetCardProps {
+  pet: Tamagotchi
+  call: Call
+  /** The deal that was just struck. The pet hops for each new one. */
+  sealedId: string | null
+}
+
+export function PetCard({ pet, call, sealedId }: PetCardProps) {
   const look = PET_LOOK[pet.state]
+  const callState = useCallState(call)
+  const inCall = isInCall(callState)
+  const line = inCall ? bubbleText(callState) : look.line
   return (
     <div className="pet-card">
       <div className="pet-card__stage">
-        <div className="speech" aria-live="polite">
-          {look.line}
+        <div className={`speech-slot ${inCall ? 'speech-slot--call' : ''}`}>
+          {/* Not announced during a call: it changes with every word, and Lumpi says it out loud. */}
+          <div className="speech" aria-live={inCall ? 'off' : 'polite'}>
+            {line ?? <ThinkingDots />}
+          </div>
         </div>
-        <Pet state={pet.state} />
+        <Pet
+          state={pet.state}
+          activity={callState.phase === 'live' ? callState.agent : undefined}
+          level={call.level}
+          hopKey={sealedId}
+        />
       </div>
 
       <div className="pet-card__stats">
@@ -88,6 +108,16 @@ export function PetCard({ pet }: { pet: Tamagotchi }) {
         )}
       </div>
     </div>
+  )
+}
+
+function ThinkingDots() {
+  return (
+    <span className="dots" role="img" aria-label="Thinking">
+      <span />
+      <span />
+      <span />
+    </span>
   )
 }
 

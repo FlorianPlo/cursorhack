@@ -6,7 +6,44 @@ services:
     restart: unless-stopped
     networks:
       - pangolin
+      - voice
+
+  # Voice coach (Mazed Percept-1). Off unless .env sets COMPOSE_PROFILES=voice,
+  # so the dashboard still deploys without any keys.
+  api:
+    profiles: [voice]
+    build: ./agent
+    image: cursorhack-voice
+    command: ["python", "-m", "lumpi.api"]
+    restart: unless-stopped
+    env_file: &env
+      - path: .env
+        required: false
+    environment: &data
+      HEALTH_DATA_PATH: /data/sampledata.json
+      PORT: "8080"
+    volumes: &site
+      - ./frontend/public/:/data/:ro
+    networks:
+      voice:
+        # Unique, because nginx also sees every container on the shared pangolin network.
+        aliases: [lumpi-voice-api]
+
+  agent:
+    profiles: [voice]
+    build: ./agent
+    image: cursorhack-voice
+    command: ["python", "-m", "lumpi.worker", "start"]
+    restart: unless-stopped
+    # On a redeploy: running calls get 15 s, then their rooms are deleted.
+    stop_grace_period: 1m
+    env_file: *env
+    environment: *data
+    volumes: *site
+    networks:
+      - voice
 
 networks:
   pangolin:
     external: true
+  voice:

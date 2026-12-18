@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import type { AgentState } from '../talk/call'
 import type { PetState } from '../types'
 import { PET_LOOK } from './petLook'
 
@@ -119,6 +121,34 @@ function Mouth({ state }: { state: PetState | null }) {
   }
 }
 
+/** Opens and closes with how loud Lumpi is. Written straight to the DOM: this runs every frame. */
+function TalkingMouth({ level }: { level?: () => number | null }) {
+  const mouth = useRef<SVGEllipseElement>(null)
+
+  useEffect(() => {
+    // Without motion the mouth stays half open, as the stylesheet has it.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let open = 0.4
+    let frame = requestAnimationFrame(function tick(now) {
+      const target = level?.() ?? 0.35 + 0.35 * Math.sin(now / 70) * Math.sin(now / 190)
+      open += (target - open) * (target > open ? 0.5 : 0.25)
+      const scaleY = 0.14 + 0.86 * open
+      mouth.current!.style.transform = `scale(${1.1 - 0.2 * open}, ${scaleY})`
+      frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [level])
+
+  return <ellipse ref={mouth} className="pet__talking-mouth" cx="100" cy="141" rx="14" ry="13" fill={INK} />
+}
+
+/** What the pet does while a call is on. */
+const ACTIVITY_LABEL: Record<AgentState, string> = {
+  listening: 'Lumpi is listening to you',
+  thinking: 'Lumpi is thinking',
+  speaking: 'Lumpi is talking',
+}
+
 interface PetProps {
   /** `null` renders the dormant pet shown before any data exists. */
   state: PetState | null
@@ -127,16 +157,39 @@ interface PetProps {
   bodyColor?: string
   /** Skip idle animation (tiny list pets). */
   still?: boolean
+  /** Set during a call. Added on top of the mood, which stays the base look. */
+  activity?: AgentState
+  /** How loud the pet is right now, 0 to 1, or null when unknown. */
+  level?: () => number | null
+  /** The pet hops whenever this changes to something new. */
+  hopKey?: string | null
 }
 
-export function Pet({ state, size = 220, bodyColor, still = false }: PetProps) {
+export function Pet({ state, size = 220, bodyColor, still = false, activity, level, hopKey }: PetProps) {
   const color = bodyColor ?? (state ? PET_LOOK[state].color : '#3A414D')
-  const title = state ? `Your pet looks ${PET_LOOK[state].label.toLowerCase()}` : 'Your pet is waiting for data'
-  const look = state ?? 'okay'
+  const mood = state ? `Your pet looks ${PET_LOOK[state].label.toLowerCase()}` : 'Your pet is waiting for data'
+  const title = activity ? ACTIVITY_LABEL[activity] : mood
+  // A sleeping pet opens its eyes for a call, but only halfway.
+  const face = activity && state === 'asleep' ? 'tired' : state
+  const look = face ?? 'okay'
+
+  const body = useRef<SVGGElement>(null)
+  useEffect(() => {
+    if (!hopKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    body.current!.animate(
+      [
+        { translate: '0 0', scale: '1 1', easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+        { translate: '0 -26px', scale: '0.97 1.04', offset: 0.4, easing: 'cubic-bezier(0.55, 0, 0.85, 0.4)' },
+        { translate: '0 0', scale: '1.06 0.94', offset: 0.75, easing: 'ease-out' },
+        { translate: '0 0', scale: '1 1' },
+      ],
+      { duration: 620, iterations: 2 },
+    )
+  }, [hopKey])
 
   return (
     <svg
-      className={`pet pet--${state ?? 'dormant'}${still ? ' pet--still' : ''}`}
+      className={`pet pet--${state ?? 'dormant'}${still ? ' pet--still' : ''}${activity ? ` pet--${activity}` : ''}`}
       viewBox="0 0 200 200"
       width={size}
       height={size}
@@ -144,8 +197,14 @@ export function Pet({ state, size = 220, bodyColor, still = false }: PetProps) {
       aria-label={title}
     >
       <ellipse className="pet__shadow" cx="100" cy="186" rx="56" ry="7" fill="#000" opacity="0.35" />
-      <g className="pet__bob">
-        <Antenna state={state} color={color} />
+      <g className="pet__bob" ref={body}>
+        {activity === 'listening' && (
+          <g className="pet__signal" stroke={color} transform={`translate(${face === 'tired' ? '129 40' : '105 21'})`}>
+            <circle r="13" />
+            <circle r="13" />
+          </g>
+        )}
+        <Antenna state={face} color={color} />
         <path d={BODY} fill={color} />
         <ellipse cx="66" cy="80" rx="15" ry="8" fill="#fff" opacity="0.28" transform="rotate(-28 66 80)" />
 
@@ -156,8 +215,10 @@ export function Pet({ state, size = 220, bodyColor, still = false }: PetProps) {
           </g>
         )}
 
-        <Eyes state={look} />
-        <Mouth state={look} />
+        <g className="pet__eyes">
+          <Eyes state={look} />
+        </g>
+        {activity === 'speaking' ? <TalkingMouth level={level} /> : <Mouth state={look} />}
 
         {state === 'sick' && (
           <g>
@@ -173,7 +234,7 @@ export function Pet({ state, size = 220, bodyColor, still = false }: PetProps) {
         )}
       </g>
 
-      {state === 'asleep' && (
+      {face === 'asleep' && (
         <g className="pet__zz" fill="#A7A3D9" fontFamily="Space Grotesk, sans-serif" fontWeight="700">
           <text className="pet__z pet__z--1" x="146" y="48" fontSize="22">
             z

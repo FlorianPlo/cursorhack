@@ -41,7 +41,8 @@ export interface HealthPayload {
   today: HealthToday
   days: HealthDay[]
   workouts: Workout[]
-  squat_hr: HrSample[]
+  /** Missing when the watch recorded no strength sets. */
+  squat_hr?: HrSample[]
 }
 
 export type PetState = 'happy' | 'okay' | 'tired' | 'sick' | 'asleep'

@@ -260,7 +260,7 @@ export function WorkoutsCard({ data }: { data: HealthPayload }) {
 }
 
 export function SquatCard({ data }: { data: HealthPayload }) {
-  const samples = data.squat_hr
+  const samples = data.squat_hr ?? []
   if (!samples.length) {
     return (
       <Card id="squat" title="Last squat set">
@@ -280,24 +280,6 @@ export function SquatCard({ data }: { data: HealthPayload }) {
         </p>
       </div>
       <HeartRateTrace samples={samples} ariaLabel="Heart rate during the last squat set" />
-    </Card>
-  )
-}
-
-export function TalkCard() {
-  return (
-    <Card id="talk" title="Talk to your pet" className="card--talk">
-      <p className="muted">Ask why you feel tired, or strike a deal: sleep in tomorrow if you hit your steps today.</p>
-      <button className="btn btn--mic" type="button" disabled aria-describedby="talk-soon">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
-        </svg>
-        Hold to talk
-      </button>
-      <p className="hint" id="talk-soon">
-        Coming soon: voice coach powered by Mazed
-      </p>
     </Card>
   )
 }

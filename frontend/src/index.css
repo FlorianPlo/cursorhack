@@ -134,7 +134,8 @@ code {
   transform: translateY(1px);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -767,11 +768,307 @@ code {
     var(--card);
 }
 
-.btn--mic {
+.card--in-call,
+.card--in-call:hover {
+  border-color: rgba(200, 242, 90, 0.45);
+}
+
+.talk__status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  font-weight: 600;
+}
+
+.talk__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.talk__dot--listening {
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgba(200, 242, 90, 0.18);
+}
+
+.talk__dot--speaking {
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgba(200, 242, 90, 0.4);
+}
+
+.talk__dot--thinking {
+  background: #a7a3d9;
+  box-shadow: 0 0 0 4px rgba(167, 163, 217, 0.2);
+}
+
+.talk__dot--connecting {
+  animation: waiting 1s ease-in-out infinite alternate;
+}
+
+@keyframes waiting {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.talk__main {
+  width: 100%;
+  min-height: 52px;
+}
+
+.talk__retry {
   align-self: flex-start;
+}
+
+.btn--end {
+  background: var(--coral);
+  color: var(--on-lime);
+}
+
+.btn--end:hover:not(:disabled) {
+  background: var(--coral-soft);
+}
+
+.btn--muted,
+.btn--muted:hover:not(:disabled) {
+  color: var(--coral-soft);
+  border-color: var(--coral);
+}
+
+.btn--icon {
+  width: 44px;
+  padding: 0;
+}
+
+.talk__controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.talk__controls .btn {
+  gap: 6px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.talk__preview {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--page);
+  /* Like a mirror, as people expect of themselves. */
+  transform: scaleX(-1);
+}
+
+/* A fixed height, so the cards below stay put while text streams in. Reversed, so it stays scrolled to the newest. */
+.transcript {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 200px;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a4250 transparent;
+  font-size: 14px;
+}
+
+.transcript .hint {
+  margin-bottom: auto;
+}
+
+.transcript__turns {
+  list-style: none;
+  margin: 0 0 auto;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.transcript__turn {
+  display: grid;
+  gap: 1px;
+}
+
+.transcript__who {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.transcript__turn--lumpi .transcript__who {
+  color: var(--lime);
+}
+
+.transcript__text {
+  overflow-wrap: anywhere;
+}
+
+.call-bar {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 18px;
+  border: 1px solid #353d4a;
   background: var(--card-raised);
-  border-color: var(--border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .call-bar {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+.call-bar__status {
+  min-width: 0;
+  padding: 10px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Deals */
+
+.deals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.deals:focus {
+  outline: none;
+}
+
+.deal {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--page);
+}
+
+.deal__head,
+.deal__foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deal__title {
+  font-weight: 600;
+}
+
+.deal__when {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.deal__stamp {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.deal__stamp--kept {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--on-lime);
+}
+
+.deal__stamp--missed {
+  border-color: rgba(255, 138, 101, 0.5);
+  color: var(--coral-soft);
+}
+
+.deal__fill {
+  background: var(--lime);
+}
+
+.deal__reward {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.deal__remove {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -11px -14px -12px 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.deal__remove:hover {
   color: var(--text);
+}
+
+/* A fresh deal gets stamped: the row lights up, the stamp comes down on it and stays slightly crooked. */
+
+.deal--sealed {
+  animation: deal-lit 2.4s ease-out;
+}
+
+.deal--sealed .deal__stamp {
+  rotate: -6deg;
+  animation: stamp 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.15s backwards;
+}
+
+@keyframes deal-lit {
+  0%,
+  60% {
+    border-color: var(--lime);
+    background-color: #1a2114;
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.92);
+  }
 }
 
 /* Locked placeholders before connecting */
@@ -957,6 +1254,41 @@ code {
   background: inherit;
   transform: translateX(-50%) rotate(45deg);
   border-radius: 2px;
+}
+
+/* Room for four lines, so the pet stands still while the words change. */
+.speech-slot--call {
+  display: flex;
+  align-items: flex-end;
+  height: 108px;
+  margin-bottom: 4px;
+}
+
+.speech-slot--call .speech {
+  min-width: 64px;
+  overflow-wrap: anywhere;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+.dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: waiting 0.5s ease-in-out infinite alternate;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.3s;
 }
 
 .pet-card__stats {
@@ -1187,6 +1519,52 @@ code {
 
 .pet__sweat {
   animation: sweat 2.6s ease-in-out infinite;
+}
+
+/* In a call. `rotate` and `translate` add to the bobbing, which animates `transform`. */
+
+.pet__bob {
+  transition: rotate 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pet--listening .pet__bob {
+  rotate: -5deg;
+}
+
+.pet__eyes {
+  transition: translate 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pet--thinking .pet__eyes {
+  translate: 5px -7px;
+}
+
+.pet__talking-mouth {
+  transform-box: fill-box;
+  transform-origin: 50% 35%;
+  transform: scale(1, 0.5);
+}
+
+.pet__signal circle {
+  fill: none;
+  stroke-width: 3;
+  opacity: 0.5;
+  animation: signal 1.8s ease-out infinite;
+}
+
+.pet__signal circle:nth-child(2) {
+  animation-delay: 0.9s;
+}
+
+@keyframes signal {
+  from {
+    transform: scale(0.7);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
 }
 
 @keyframes bob {
@@ -1657,8 +2035,16 @@ code {
   .pet__shadow,
   .pet__z,
   .pet__sweat,
+  .pet__signal circle,
+  .deal--sealed .deal__stamp,
   .skeleton {
     animation: none !important;
+  }
+
+  .pet__bob,
+  .pet__eyes,
+  .call-bar {
+    transition: none;
   }
 
   .pet__z {
