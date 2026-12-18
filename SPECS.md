@@ -50,7 +50,7 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 | 1 | No login — dashboard opens immediately | ✅ |
 | 2 | "Connect your watch" → compiling screen → dashboard | ✅ |
 | 3 | Single-page dashboard: cards for every dataset domain | ✅ |
-| 4 | Charts + 7d / 30d range toggle (client-side filter) | ✅ |
+| 4 | Charts over the 7 days of sample data (no range toggle — 7d is everything) | ✅ |
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
 | 5b | Tamagotchi evolution (Lumpi, four forms) | 🟡 built in `lumpi.js` / `lumpi.html`, not in the dashboard yet |
 | 6 | Static deploy: nginx + `/sampledata.json` | ✅ |
@@ -77,7 +77,7 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 ### Data flow
 1. Dashboard opens immediately and shows the Connect card while connection status is `idle`.
 3. User pastes a key → Compiling screen (~2 s) → `GET /sampledata.json` (cached in memory) → status `connected`.
-4. Pet score computed in the browser from that payload. Range toggle filters `days[]` locally (no refetch).
+4. Pet score computed in the browser from that payload. The dataset is exactly 7 days and is always shown in full (client-side, no refetch, no 30d mode).
 5. **Disconnect** clears the connection flag and returns to the Connect card.
 
 ---
@@ -140,7 +140,7 @@ cursorhack/
 |------|-----------|
 | `getConnections()` / `connectGarmin(key)` / `disconnect()` | connection status in sessionStorage; connect waits ~2 s then loads sample data |
 | `getData()` | `fetch('/sampledata.json')` once, memory-cached |
-| `getHealth(range)` | filter cached `days` for `7d` / `30d` |
+| `getHealth()` | return cached `days` (7 days — the full dataset; no range parameter) |
 | `getTamagotchi()` | `computeTamagotchi(getData())` |
 
 Header badge after connect: **Source: Garmin · data until HH:MM** (from `today.data_until`).
@@ -194,6 +194,6 @@ Health-review agent via Mazed; chat/voice next to the pet. Data contract remains
 1. Static build deployed under nginx loads at the live URL.
 2. Connect → compiling → full dashboard from `/sampledata.json`.
 3. Disconnect returns to the Connect card.
-4. Every domain in the sample has a card; 7d/30d filters without refetching.
+4. Every domain in the sample has a card; all 7 days are shown without refetching (no 30d mode exists).
 5. Pet state matches `computeTamagotchi` on the sample data.
 6. No `/api` dependency on the live site.
