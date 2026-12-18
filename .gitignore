@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
+.env
 # personal health data, never commit
 lumpi_health.json
 strava_week.json
