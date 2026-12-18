@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const STEPS = ['Connecting to Garmin', 'Reading 7 days', 'Scoring your health']
+const STEPS = ['Starting the demo', 'Reading 7 days', 'Scoring your health']
 
 /** Ticks the first steps on a timer; the last one only ticks once the request has finished. */
 export function CompilingScreen({ done }: { done: boolean }) {

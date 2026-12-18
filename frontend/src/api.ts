@@ -24,7 +24,7 @@ export async function getConnections(): Promise<Connection> {
       /* fall through */
     }
   }
-  return { provider: 'garmin', status: 'idle', last_fetched_at: null }
+  return { provider: '', status: 'idle', last_fetched_at: null }
 }
 
 function saveConnection(conn: Connection) {
@@ -76,19 +76,23 @@ export async function getTamagotchi(): Promise<Tamagotchi> {
 }
 
 /**
- * Demo gate: exactly `demo` (whitespace-trimmed) unlocks the bundled sample data,
- * behaving as if a watch were connected. Any other value rejects — the key is
- * never sent anywhere and no real key is accepted.
+ * Real provider APIs are not wired yet. Garmin, Apple Health, COROS and any
+ * later source all reject here so the card can show the same inline error.
  */
-export async function connectGarmin(apiKey: string): Promise<Connection> {
-  if (apiKey.trim() !== 'demo') {
-    throw new ApiError(400, 'Real API is not yet implemented')
-  }
+export async function connectProvider(_providerId: string): Promise<Connection> {
+  throw new ApiError(400, 'Real API is not yet implemented')
+}
+
+/**
+ * Demo path: unlocks the bundled sample data and behaves as if a watch were
+ * connected. No key is collected or sent anywhere.
+ */
+export async function connectDemo(): Promise<Connection> {
   await wait(2000)
   const data = await getData()
   const dataUntil = data.today.data_until ?? data.generated_at ?? null
   const conn: Connection = {
-    provider: 'garmin',
+    provider: 'demo',
     status: 'connected',
     last_fetched_at: dataUntil,
   }

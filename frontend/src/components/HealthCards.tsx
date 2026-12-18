@@ -160,7 +160,7 @@ export function StressCard({ data }: { data: HealthPayload }) {
     <Card id="stress" title="Stress" subtitle={rangeLabel(days)}>
       <div className="card__summary">
         <Stat value={num(today.stress_avg)} unit={`avg · ${stressLevel(today.stress_avg)}`} tone={today.stress_avg > 50 ? 'bad' : undefined} />
-        <p className="muted">Garmin stress score, 0 to 100.</p>
+        <p className="muted">Stress score, 0 to 100.</p>
         <Delta value={today.stress_avg} base={baseline(data, (d) => d.stress_avg)} unit="pts" higherIsBetter={false} />
       </div>
       <MetricChart

@@ -16,6 +16,14 @@ interface HeaderProps {
   onDisconnect?: () => void
 }
 
+function sourceLabel(provider: string) {
+  if (provider === 'demo') return 'Demo'
+  if (provider === 'apple-health') return 'Apple Health'
+  if (provider === 'coros') return 'COROS'
+  if (provider === 'garmin') return 'Garmin'
+  return provider || 'Demo'
+}
+
 function Brand() {
   return (
     <Link className="brand" to="/">
@@ -62,7 +70,8 @@ export function Header({ connection, sections, onDisconnect }: HeaderProps) {
           {connection?.status === 'connected' && (
             <span className="badge">
               <span className="badge__dot" aria-hidden="true" />
-              Source: Garmin{dataUntil ? ` · data until ${dataUntil}` : ''}
+              Source: {sourceLabel(connection.provider)}
+              {dataUntil ? ` · data until ${dataUntil}` : ''}
             </span>
           )}
         </div>

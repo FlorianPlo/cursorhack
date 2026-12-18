@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { connectGarmin, disconnect, getConnections, getHealth, getTamagotchi } from '../api'
+import { connectDemo, connectProvider, disconnect, getConnections, getHealth, getTamagotchi } from '../api'
 import { Card } from '../components/Card'
 import { CompilingScreen } from '../components/CompilingScreen'
 import { ConnectCard } from '../components/ConnectCard'
@@ -52,7 +52,6 @@ export default function Dashboard() {
   const [compiling, setCompiling] = useState(false)
   const [compileDone, setCompileDone] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
-  const [lastKey, setLastKey] = useState('')
 
   const [deals, setDeals] = useState(loadDeals)
   const [sealedId, setSealedId] = useState<string | null>(null)
@@ -109,14 +108,22 @@ export default function Dashboard() {
     void load()
   }, [load])
 
-  async function connect(apiKey: string) {
+  async function tryProvider(providerId: string) {
     setConnectError(null)
-    setLastKey(apiKey)
+    try {
+      await connectProvider(providerId)
+    } catch (err) {
+      setConnectError((err as Error).message)
+    }
+  }
+
+  async function startDemo() {
+    setConnectError(null)
     setCompileDone(false)
     setCompiling(true)
     try {
-      const conn = await connectGarmin(apiKey)
-      if (conn.status !== 'connected') throw new Error('Your watch did not finish syncing. Try again in a moment.')
+      const conn = await connectDemo()
+      if (conn.status !== 'connected') throw new Error('The demo did not finish loading. Try again in a moment.')
       await loadData()
       setConnection(conn)
       setCompileDone(true)
@@ -132,7 +139,7 @@ export default function Dashboard() {
     call.reset()
     setSealedId(null)
     await disconnect()
-    setConnection({ provider: 'garmin', status: 'idle', last_fetched_at: null })
+    setConnection({ provider: '', status: 'idle', last_fetched_at: null })
     setHealth(null)
     setPet(null)
     setConnectError(null)
@@ -142,7 +149,7 @@ export default function Dashboard() {
   const sections = [
     { id: 'squad-nav', label: 'Squad', to: '/squad' },
     { id: 'pet', label: 'Your pet' },
-    ...(connected ? [] : [{ id: 'connect', label: 'Connect your watch' }]),
+    ...(connected ? [] : [{ id: 'connect', label: 'Connections' }]),
     { id: 'talk', label: 'Talk to Lumpi' },
     ...(connected && showsMemory(memory.memory) ? [{ id: 'memory', label: 'What we agreed' }] : []),
     ...(connected && deals.length ? [{ id: 'deals', label: 'Your deals' }] : []),
@@ -214,8 +221,8 @@ export default function Dashboard() {
             <Card id="pet" title="Your pet" className="card--pet">
               <DormantPetCard />
             </Card>
-            <Card id="connect" title="Connect your watch" className="card--connect">
-              <ConnectCard onConnect={connect} error={connectError} initialKey={lastKey} />
+            <Card id="connect" title="Connections" className="card--connect">
+              <ConnectCard onConnect={tryProvider} onStartDemo={startDemo} error={connectError} />
             </Card>
             <LockedTalkCard />
             {METRIC_SECTIONS.slice(0, 6).map((s) => (

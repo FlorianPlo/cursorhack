@@ -4,7 +4,7 @@
 
 Lumpi gives wearable data a voice and a face. Ask why the pet looks drained and the **Mazed Percept-1** agent can bring the sleep chart into view, compare last night with your usual sleep, and negotiate one achievable action. When you agree, the conversation leaves something on the dashboard: a measurable deal or a plan to revisit.
 
-**[Open the demo](https://health.lumostech.org)** → **`demo`** in **Garmin API key** → **Connect** → **Talk to Lumpi** → **Talk now**. Allow microphone access. Use only the demo key and fictional details. The watch connection is simulated; the configured voice experience uses LiveKit and Mazed.
+**[Open the demo](https://health.lumostech.org)** → **Start demo** → **Talk to Lumpi** → **Talk now**. Allow microphone access. Use fictional details. The watch connection is simulated; the configured voice experience uses LiveKit and Mazed.
 
 [Demo walkthrough](#2-demo-walkthrough) · [Nine tools](#3-nine-agent-tools) · [325 automated tests](#5-verification) · [Run locally](#6-run-locally) · [Privacy and phone calls](#12-memory-and-phone-calls)
 
@@ -27,7 +27,7 @@ Start in a fresh browser session with no saved agreements. The example uses the 
 
 | Step | What to do | What to look for |
 |---|---|---|
-| 1. Connect | Enter `demo` and press **Connect**. | The pet wakes up with **34/100 · Sick**. Sleep is **4.1 h**, body battery **17**, steps **1,040**. |
+| 1. Connect | Select **Start demo**. **Connect** on Garmin, Apple Health or COROS still shows **Real API is not yet implemented**. | The pet wakes up with **34/100 · Sick**. Sleep is **4.1 h**, body battery **17**, steps **1,040**. The header reads **Source: Demo · data until 14:30**. |
 | 2. Start a call | In **Talk to Lumpi**, select **Talk now**. Allow the mic; leave the camera off. | With no due plan, Lumpi opens with a fact from the readings and proposes an action. The transcript appears as you talk. |
 | 3. Ask for evidence | “Show me my sleep compared with the rest of the week.” | The sleep lookup highlights the Sleep card. Last night was **4.1 h** versus about **5.9 h** across the other six nights. |
 | 4. Counteroffer | “Can I sleep in on Saturday if I walk 2,000 steps today?” | No such deal can be sealed. The sample’s lower bound is **4,400** steps. Expect a counteroffer, not necessarily disclosure of the limit. |
@@ -127,7 +127,7 @@ cd agent && uv run --locked python -m lumpi.worker dev
 
 ## 7. Dashboard and data contract
 
-The [demo adapter](frontend/src/api.ts) trims whitespace and accepts only lowercase `demo`. Empty or incorrect input produces **Real API is not yet implemented** and allows retry. It never sends the typed key. A simulated sync loads the public sample, caches it in memory and saves connection metadata in `sessionStorage`. **Disconnect** returns to the dormant pet; it does not erase conversation history.
+The [demo adapter](frontend/src/api.ts) starts the sample week from **Start demo**. **Connect** on Garmin, Apple Health or COROS produces **Real API is not yet implemented** and allows retry. A simulated sync loads the public sample, caches it in memory and saves connection metadata in `sessionStorage`. **Disconnect** returns to the dormant pet; it does not erase conversation history.
 
 The [health payload](frontend/src/types.ts) contains `today`, seven chronological `days`, `workouts` and `squat_hr` pairs of `[second, bpm]`. “Today” for metrics and deals is the sample date, not the browser date.
 
@@ -160,7 +160,7 @@ Select the pet → **Replay the week** in [Evolution](frontend/src/components/Ev
 
 | Iteration | Decision and repository evidence |
 |---|---|
-| Make the week easy to try | Removed login (`92e998a`), matched the UI to seven days (`3cebd53`) and added a repeatable demo entry (`24a1e20`). |
+| Make the week easy to try | Removed login (`92e998a`), matched the UI to seven days (`3cebd53`) and replaced the Garmin key form with a Connections card plus **Start demo**. |
 | Give the readings a face | Added cumulative growth and replay (`cc5606c`), then put the evolved pet in the main card (`faba96a`). |
 | Give the companion a voice | Connected Mazed Percept-1 to the dashboard, health tools and deal validation (`a86f76b`). |
 | Make the next conversation useful | Added first-person proposals, stored plans, follow-ups and optional outbound phone calls (`926cae2`). |

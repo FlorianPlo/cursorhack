@@ -4,7 +4,7 @@
 
 Your watch says you slept 4.1 hours. What do you do with the rest of the day? **Lumpi gives your body a voice.** Powered by [Mazed Percept-1](https://percept.mazed.ai), it calls up the relevant chart as you talk, proposes one thing to do next, and remembers what you agree on.
 
-**[Open the live demo](https://health.lumostech.org)** · Enter **`demo`** in **Garmin API key** → **Connect** → **Talk to Lumpi** → **Talk now**. Allow the microphone. No account or watch needed. The week is synthetic; don’t enter a real key.
+**[Open the live demo](https://health.lumostech.org)** · **Start demo** → **Talk to Lumpi** → **Talk now**. Allow the microphone. No account or watch needed. The week is synthetic.
 
 ## Try bargaining with Lumpi
 
@@ -49,10 +49,10 @@ When the score drops, Lumpi looks unwell. When you bounce back, so does it. Cute
 ### Connect → compile → clarity
 
 <p align="center">
-  <img src=".github/screenshots/connect.png" alt="Connect your watch card next to a dormant pet" width="860">
+  <img src=".github/screenshots/connect.png" alt="Connections card next to a dormant pet" width="860">
 </p>
 
-<p align="center"><em>Enter <code>demo</code> to wake Lumpi with a week of sample readings.</em></p>
+<p align="center"><em>Pick a source or start the demo to wake Lumpi with a week of sample readings.</em></p>
 
 No accounts. No passwords. No “verify your email to continue.”  
 Open the site, connect, and you’re looking at:
@@ -115,7 +115,7 @@ browser ── /api/talk/session ──► api (mints a room token)
   <a href="https://health.lumostech.org"><img src="https://img.shields.io/badge/▶_Launch_the_demo-health.lumostech.org-C8F25A?style=for-the-badge&labelColor=0E1116" alt="Launch the demo"></a>
 </p>
 
-1. Open **[health.lumostech.org](https://health.lumostech.org)** and enter **`demo`** → **Connect**.
+1. Open **[health.lumostech.org](https://health.lumostech.org)** and select **Start demo**.
 2. In **Talk to Lumpi**, select **Talk now** and allow microphone access.
 3. Ask to see your sleep history, then negotiate a goal. [Follow the demo walkthrough](SPECS.md#2-demo-walkthrough).
 
@@ -131,7 +131,7 @@ The dashboard needs no keys:
 cd frontend && npm install && npm run dev
 ```
 
-Open http://127.0.0.1:4791 and connect with the key `demo`.
+Open http://127.0.0.1:4791 and select **Start demo**.
 
 For the voice coach you need a Mazed API key and a [LiveKit Cloud](https://cloud.livekit.io) project. LiveKit on localhost does not work, because Percept-1 joins the room from outside. Copy the example file and fill in the four keys:
 
