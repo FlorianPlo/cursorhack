@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadLocalEnv } from './api/_lib/load-env.js'
 import { routeApi } from './api/_lib/handlers.js'
@@ -25,14 +25,20 @@ const TYPES = {
 }
 
 function safePath(urlPath) {
-  const decoded = decodeURIComponent(urlPath.split('?')[0])
-  const cleaned = normalize(decoded).replace(/^(\.\.[/\\])+/, '')
-  return join(dist, cleaned)
+  let decoded
+  try {
+    decoded = decodeURIComponent(urlPath.split('?')[0])
+  } catch {
+    return null
+  }
+  const filePath = resolve(dist, '.' + normalize('/' + decoded))
+  return filePath === dist || filePath.startsWith(dist + sep) ? filePath : null
 }
 
 async function serveStatic(req, res, urlPath) {
-  let filePath = safePath(urlPath === '/' ? '/index.html' : urlPath)
+  const filePath = safePath(urlPath === '/' ? '/index.html' : urlPath)
   try {
+    if (!filePath) throw new Error('outside dist')
     const data = await readFile(filePath)
     res.writeHead(200, { 'Content-Type': TYPES[extname(filePath)] || 'application/octet-stream' })
     res.end(data)
