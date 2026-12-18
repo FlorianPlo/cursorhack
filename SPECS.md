@@ -1,13 +1,14 @@
-# Project SPECS — Health Review Agent + Smartwatch Dashboard
+# Project SPECS — Lumpi Health
 
-> Status: **working spec — MVP version** (branch `dev`)
+> Product: **Lumpi Health** — health review dashboard + tamagotchi pet  
+> Status: **working spec — MVP version** (branch `dev`)  
 > Deploy model: multi-stage Docker image (Node builds the Vite SPA → nginx serves it). Live: https://health.lumostech.org.
 
 ---
 
 ## 1. Product in one sentence
 
-A plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi that visually reflects your current health state** — plus an AI health-review agent (planned, via Mazed) shows you what your watch data actually means.
+**Lumpi Health** is a plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi (Lumpi) that visually reflects your current health state** — plus an AI health-review agent (planned, via Mazed) shows you what your watch data actually means.
 
 **Target user:** people who own a health-tracking watch, get data they never interpret, and want a service that "just works" with zero setup.
 
@@ -103,7 +104,7 @@ A plug-and-play health review service: open the dashboard and it just works — 
 ### Repo layout
 
 ```
-cursorhack/
+lumpi-health/   # repo may still be named cursorhack on the host
 ├── SPECS.md
 ├── README.md
 ├── Dockerfile               # multi-stage: npm build → nginx

@@ -27,7 +27,7 @@ function Brand() {
         <circle cx="41" cy="35" r="4.5" fill="#0E1116" />
         <path d="M24 45 Q32 52 40 45" stroke="#0E1116" strokeWidth="3" fill="none" strokeLinecap="round" />
       </svg>
-      <span>cursorhack</span>
+      <span>Lumpi Health</span>
     </Link>
   )
 }
