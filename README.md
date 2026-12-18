@@ -1,29 +1,22 @@
-<p align="center">
-  <img src=".github/banner.jpg" alt="Lumpi Health — your watch data, worn by a little pet" width="100%">
-</p>
+# Lumpi Health — the AI health companion you can bargain with
 
-<p align="center">
-  <img src=".github/logo.svg" alt="Lumpi Health" width="380">
-</p>
+**[Grok Build Hackathon Vienna](https://luma.com/spacexai-vienna) · Mazed Challenge**
 
-<p align="center">
-  <strong>Your watch already knows. Lumpi Health makes you feel it.</strong>
-</p>
+Your watch says you slept 4.1 hours. What do you do with the rest of the day? **Lumpi gives your body a voice.** Powered by [Mazed Percept-1](https://percept.mazed.ai), it calls up the relevant chart as you talk, proposes one thing to do next, and remembers what you agree on.
 
-<p align="center">
-  <a href="https://health.lumostech.org"><img src="https://img.shields.io/badge/Live_demo-health.lumostech.org-C8F25A?style=for-the-badge&labelColor=0E1116" alt="Live demo"></a>
-  <a href="SPECS.md"><img src="https://img.shields.io/badge/SPECS-product_bible-1f6feb?style=for-the-badge&labelColor=0E1116" alt="SPECS"></a>
-  <img src="https://img.shields.io/badge/Login-never-critical?style=for-the-badge&labelColor=0E1116" alt="No login">
-  <img src="https://img.shields.io/badge/Stack-React_+_Vite-61DAFB?style=for-the-badge&labelColor=0E1116" alt="React + Vite">
-</p>
+**[Open the live demo](https://health.lumostech.org)** · Enter **`demo`** in **Garmin API key** → **Connect** → **Talk to Lumpi** → **Talk now**. Allow the microphone. No account or watch needed. The week is synthetic; don’t enter a real key.
 
----
+## Try bargaining with Lumpi
 
-Your wrist collects sleep, steps, heart rate, stress, body battery — then hides it behind apps you open once a month.
+1. **“Show me how I slept compared with the rest of the week.”** Watch the dashboard highlight Sleep as Lumpi explains the numbers.
+2. **“Can I sleep in on Saturday if I walk 2,000 steps today?”** On this week’s readings, the deal validator rejects anything below 4,400 steps.
+3. **“Okay, I agree to 6,000 steps today for a lie-in on Saturday.”** Look for **Your deals**: 1,040 of 6,000 steps so far.
 
-**Lumpi Health** is the opposite of that.
+The model handles the conversation. [Python sets the limits](agent/lumpi/deals.py). For something a watch can’t verify, like taking a break, Lumpi can save a plan and ask about it on the next call. Optional phone follow-ups are restricted to a configured owner.
 
-Connect a watch. Meet Lumpi. Watch your week become something you can actually *feel*: charts for the numbers, a tamagotchi for the truth.
+**[Nine agent tools](SPECS.md#3-nine-agent-tools) · [325 passing tests](SPECS.md#5-verification) · [Run locally](#run-it)**
+
+Calls use LiveKit and Mazed. The camera starts off. The app stores call transcripts, summaries and agreements for follow-up. Use sample details and see [memory and deletion](SPECS.md#12-memory-and-phone-calls) before calling.
 
 <p align="center">
   <img src=".github/screenshots/dashboard.png" alt="Lumpi Health dashboard with pet and health cards" width="860">
@@ -59,7 +52,7 @@ When the score drops, Lumpi looks unwell. When you bounce back, so does it. Cute
   <img src=".github/screenshots/connect.png" alt="Connect your watch card next to a dormant pet" width="860">
 </p>
 
-<p align="center"><em>Land anonymously. Paste a key. Lumpi waits — then the week lights up.</em></p>
+<p align="center"><em>Enter <code>demo</code> to wake Lumpi with a week of sample readings.</em></p>
 
 No accounts. No passwords. No “verify your email to continue.”  
 Open the site, connect, and you’re looking at:
@@ -122,9 +115,9 @@ browser ── /api/talk/session ──► api (mints a room token)
   <a href="https://health.lumostech.org"><img src="https://img.shields.io/badge/▶_Launch_the_demo-health.lumostech.org-C8F25A?style=for-the-badge&labelColor=0E1116" alt="Launch the demo"></a>
 </p>
 
-1. Open **[health.lumostech.org](https://health.lumostech.org)**  
-2. Connect your watch on the welcome card  
-3. Meet Lumpi  
+1. Open **[health.lumostech.org](https://health.lumostech.org)** and enter **`demo`** → **Connect**.
+2. In **Talk to Lumpi**, select **Talk now** and allow microphone access.
+3. Ask to see your sleep history, then negotiate a goal. [Follow the demo walkthrough](SPECS.md#2-demo-walkthrough).
 
 Built for people whose wrist tracks everything — and whose brain tracks nothing.
 
