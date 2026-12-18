@@ -75,9 +75,14 @@ export async function getTamagotchi(): Promise<Tamagotchi> {
   return computeTamagotchi(await getData())
 }
 
+/**
+ * Demo gate: exactly `demo` (whitespace-trimmed) unlocks the bundled sample data,
+ * behaving as if a watch were connected. Any other value rejects — the key is
+ * never sent anywhere and no real key is accepted.
+ */
 export async function connectGarmin(apiKey: string): Promise<Connection> {
-  if (apiKey.trim().length < 6) {
-    throw new ApiError(400, "That key doesn't look right. Check it and try again.")
+  if (apiKey.trim() !== 'demo') {
+    throw new ApiError(400, 'Real API is not yet implemented')
   }
   await wait(2000)
   const data = await getData()

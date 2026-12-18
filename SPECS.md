@@ -1,23 +1,25 @@
 # Project SPECS — Health Review Agent + Smartwatch Dashboard
 
-> Status: **working spec** (branch `dev`)
+> Status: **working spec — MVP version** (branch `dev`)
 > Deploy model: static build → nginx serves `index.html` + `/sampledata.json` (live: https://health.lumostech.org).
 
 ---
 
 ## 1. Product in one sentence
 
-A plug-and-play health review service: paste your smartwatch API key, and a dashboard — including a **tamagotchi that visually reflects your current health state** — plus an AI health-review agent (planned, via Mazed) shows you what your watch data actually means.
+A plug-and-play health review service: open the dashboard and it just works — including a **tamagotchi that visually reflects your current health state** — plus an AI health-review agent (planned, via Mazed) shows you what your watch data actually means.
 
-**Target user:** people who own a health-tracking watch, get data they never interpret, and want a service that "just works" once you connect the API key.
+**Target user:** people who own a health-tracking watch, get data they never interpret, and want a service that "just works" with zero setup.
+
+> **MVP note:** in this version the user **must type an API key** into the connect card. If the key is exactly `demo`, the app serves the bundled sample data and behaves as if a watch were really connected. Any other key shows an error saying the real API is not yet implemented. A tooltip on the field hints that it should be `demo` (see §9).
 
 > ## ⚠️ NO LOGIN. EVER.
 >
 > There is **no login of any kind**. No login page, no sign-up, no email, no password,
-> no accounts, no authentication, no authorization — nothing. The only "credential"
-> that exists is a fake API key pasted into a demo field (any 6+ characters), and it
-> is pure theater: it is not validated, not stored as a secret, and gates nothing.
-> A visitor lands and sees the dashboard flow immediately, anonymously.
+> no accounts, no authentication, no authorization — nothing. The one API key field in
+> the UI is a **demo gate, not a credential** (see §9): typing exactly `demo` unlocks
+> the bundled sample data; anything else errors. No real key is ever accepted or
+> transmitted. A visitor lands anonymously and unlocks the demo in one step.
 >
 > This is a **hard requirement**, not a preference. Any design, component, or copy that
 > implies a real login (password fields, sign-in buttons, session tokens, "logged in as …")
@@ -31,7 +33,9 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 - Static SPA: Vite/React build served by nginx (no Node, no FastAPI in the live deploy).
 - Frontend dashboard that presents **everything** the health dataset provides, in a box/card layout, responsive (desktop fully visible, mobile stacks + hamburger).
 - A **tamagotchi** whose appearance is **deterministic** from the health data: the daily score sets its **mood**, the points collected over all days set its **evolution form** (§8). No chat, no sound.
-- Demo flow: connect watch (loading screen) → dashboard from `/sampledata.json`.
+- Demo flow (MVP): user types the API key `demo` in the connect card → brief compiling screen → full dashboard served from `/sampledata.json`, exactly as if a watch were connected.
+- Any API key other than `demo` → error message that the real API is not yet implemented.
+- The API key field is a normal editable input with a **tooltip** indicating that the key should be `demo`.
 - Clean seams for future work: real Garmin API, accounts, Mazed AI agent, a real backend.
 
 ### Non-goals (out of current cut)
@@ -48,7 +52,8 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 | # | Feature | In |
 |---|---------|----|
 | 1 | No login — dashboard opens immediately | ✅ |
-| 2 | "Connect your watch" → compiling screen → dashboard | ✅ |
+| 2 | Connect card: type key `demo` → compiling screen → dashboard | ✅ |
+| 2b | Any other key → "real API is not yet implemented" error; tooltip hints `demo` | ✅ |
 | 3 | Single-page dashboard: cards for every dataset domain | ✅ |
 | 4 | Charts over the 7 days of sample data (no range toggle — 7d is everything) | ✅ |
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
@@ -75,8 +80,9 @@ A plug-and-play health review service: paste your smartwatch API key, and a dash
 ```
 
 ### Data flow
-1. Dashboard opens immediately and shows the Connect card while connection status is `idle`.
-3. User pastes a key → Compiling screen (~2 s) → `GET /sampledata.json` (cached in memory) → status `connected`.
+1. Dashboard opens on the Connect card while connection status is `idle`: an editable API key input (with a tooltip hinting `demo`) and a connect button.
+2. User submits a key. Exactly `demo` → proceed; anything else → error "Real API is not yet implemented", the key field stays and the user can retry.
+3. For `demo`: compiling screen (~2 s) → `GET /sampledata.json` (cached in memory) → status `connected`. The key is never sent anywhere.
 4. Pet score computed in the browser from that payload. The dataset is exactly 7 days and is always shown in full (client-side, no refetch, no 30d mode).
 5. **Disconnect** clears the connection flag and returns to the Connect card.
 
@@ -138,7 +144,7 @@ cursorhack/
 
 | Call | Behaviour |
 |------|-----------|
-| `getConnections()` / `connectGarmin(key)` / `disconnect()` | connection status in sessionStorage; connect waits ~2 s then loads sample data |
+| `getConnections()` / `connectGarmin(key)` / `disconnect()` | connection status in sessionStorage; `connectGarmin(key)` accepts the key string: if it is exactly `demo` it waits ~2 s then loads sample data and saves the connection; any other value rejects with the error "Real API is not yet implemented" |
 | `getData()` | `fetch('/sampledata.json')` once, memory-cached |
 | `getHealth()` | return cached `days` (7 days — the full dataset; no range parameter) |
 | `getTamagotchi()` | `computeTamagotchi(getData())` |
@@ -177,10 +183,13 @@ No death, no decay.
 
 ---
 
-## 9. Demo access
+## 9. Demo access (MVP)
 
-- **No login.** The site has no login page, no auth of any kind, and never will (see banner in §1). The dashboard is fully anonymous.
-- "Connect your watch" accepts **any** API key with 6+ characters. It is a demo ritual, not a credential: the value is never validated, treated as sensitive, or used to authenticate anything. Do not add validation, storage, or error messages that make it look like a real login.
+- **No login, no accounts, no real credentials.** The site has no login page, no auth of any kind, and never will (see banner in §1). The dashboard is fully anonymous.
+- **The API key field is required and editable.** The user must type a key into the connect card before the dashboard unlocks. The key is a demo gate, not a credential: it is never sent anywhere and no real key is accepted.
+- **Exactly `demo` unlocks the demo:** the compiling screen plays and the bundled sample data is served as if a watch were connected — identical to the implemented demo flow.
+- **Any other key** (including whitespace, wrong case, longer strings) → error message: **"Real API is not yet implemented"**. The user stays on the Connect card and can retry.
+- **Tooltip:** the API key input must carry a tooltip indicating that the key should be `demo` (e.g. on hover/focus of the field, "Use the demo key: `demo`"). This is the only hint — no copy elsewhere in the UI should reveal or instruct the key.
 
 ---
 
@@ -193,7 +202,7 @@ Health-review agent via Mazed; chat/voice next to the pet. Data contract remains
 ## 11. Acceptance criteria
 
 1. Static build deployed under nginx loads at the live URL.
-2. Connect → compiling → full dashboard from `/sampledata.json`.
+2. **On load, the dashboard shows the Connect card** with an editable API key input whose tooltip hints `demo`. Typing `demo` → compiling screen → full dashboard from `/sampledata.json`. Typing anything else → error "Real API is not yet implemented" with the ability to retry.
 3. Disconnect returns to the Connect card.
 4. Every domain in the sample has a card; all 7 days are shown without refetching (no 30d mode exists).
 5. Pet state matches `computeTamagotchi` on the sample data.

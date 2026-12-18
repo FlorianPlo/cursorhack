@@ -1,31 +1,130 @@
-# cursorhack
+<p align="center">
+  <img src=".github/banner.jpg" alt="cursorhack — your watch data, worn by a little pet" width="100%">
+</p>
 
-Paste your smartwatch API key and get a dashboard that tells you what your data actually means, plus a small pet whose mood follows your health score. See [SPECS.md](SPECS.md) for the product and architecture.
+<p align="center">
+  <img src=".github/logo.svg" alt="cursorhack" width="320">
+</p>
 
-**Live:** https://health.lumostech.org  
-**Demo:** open the app → Connect with any key (6+ characters). No login.
+<p align="center">
+  <strong>Your watch already knows. cursorhack makes you feel it.</strong>
+</p>
 
-## How it works
+<p align="center">
+  <a href="https://health.lumostech.org"><img src="https://img.shields.io/badge/Live_demo-health.lumostech.org-C8F25A?style=for-the-badge&labelColor=0E1116" alt="Live demo"></a>
+  <a href="SPECS.md"><img src="https://img.shields.io/badge/SPECS-product_bible-1f6feb?style=for-the-badge&labelColor=0E1116" alt="SPECS"></a>
+  <img src="https://img.shields.io/badge/Login-never-critical?style=for-the-badge&labelColor=0E1116" alt="No login">
+  <img src="https://img.shields.io/badge/Stack-React_+_Vite-61DAFB?style=for-the-badge&labelColor=0E1116" alt="React + Vite">
+</p>
 
-Static React SPA. nginx serves the Vite build and `/sampledata.json` (same shape as `lumpi_demo.json`). There is **no `/api` backend** on the live site. Connect state lives in `sessionStorage`; health data is fetched once from `/sampledata.json` and the pet score is computed in the browser (`src/score.ts`).
+---
 
-## Frontend (`frontend/`)
+Your wrist collects sleep, steps, heart rate, stress, body battery — then hides it behind apps you open once a month.
 
-```bash
-cd frontend
-npm install
-npm run dev      # http://127.0.0.1:4791 (serves public/sampledata.json)
-npm run build    # writes the static site into site/dist/ for nginx
-npm run lint
-```
+**cursorhack** is the opposite of that.
 
-Deploy: `npm run build` fills `site/dist/` (including `sampledata.json`). `compose.yaml` mounts `site/` at `/var/www/` and nginx roots at `/var/www/dist`.
+Connect a watch. Meet a pet. Watch your week become something you can actually *feel*: charts for the numbers, a tamagotchi for the truth.
 
-### Browser “API” (`src/api.ts`)
+<p align="center">
+  <img src=".github/screenshots/dashboard.png" alt="cursorhack dashboard with pet and health cards" width="860">
+</p>
 
-| Call | Behaviour |
-|------|-----------|
-| `getConnections` / `connectGarmin` / `disconnect` | connection status in `sessionStorage`; connect waits ~2 s then loads data |
-| `getData` | `fetch('/sampledata.json')`, memory-cached |
-| `getHealth()` | cached sample (all 7 days — no range toggle) |
-| `getTamagotchi` | `computeTamagotchi` on the cached payload |
+<p align="center"><em>The dashboard — pet mood, health score, and every signal from your week in one dark, calm layout.</em></p>
+
+---
+
+## The pet that wears your health
+
+Not a sticker. Not a random mascot.
+
+A little creature whose face is a **deterministic read** of how you’re doing — sleep, activity, heart, stress rolled into one mood:
+
+| Mood | What it means |
+|------|----------------|
+| **Happy** | You’re recovered and moving |
+| **Okay** | Holding steady |
+| **Tired** | The week is catching up |
+| **Sick** | Something’s off — notice it |
+| **Asleep** | Quiet hours |
+
+When the score drops, the pet looks unwell. When you bounce back, so does it. Cute on purpose. Honest by design.
+
+---
+
+## A dashboard that finally shows the whole week
+
+### Connect → compile → clarity
+
+<p align="center">
+  <img src=".github/screenshots/connect.png" alt="Connect your watch card next to a dormant pet" width="860">
+</p>
+
+<p align="center"><em>Land anonymously. Paste a key. The pet waits — then the week lights up.</em></p>
+
+No accounts. No passwords. No “verify your email to continue.”  
+Open the site, connect, and you’re looking at:
+
+- **Sleep** — hours and the story across days  
+- **Steps** — goal progress and sedentary nudges  
+- **Heart & HRV** — resting rate and recovery signal  
+- **Stress & body battery** — how drained you really are  
+- **Workouts** — runs, rides, and that last squat set’s heart-rate curve  
+
+Seven days of sample data. The full picture. No range toggle gymnastics.
+
+---
+
+## Squad, spots, and a little competition
+
+Health doesn’t have to be lonely.
+
+<p align="center">
+  <img src=".github/screenshots/squad.png" alt="Squad challenge, leaderboard, and spot hunt map" width="860">
+</p>
+
+<p align="center"><em>Squad challenge + spot hunt — mock social layer for shared goals, nearby places, and badges.</em></p>
+
+- **Squad challenge** — weekly / monthly goals with a leaderboard  
+- **Spot hunt** — walk to places, check in, collect badges  
+- **Teaser on the home grid** — so the social layer is always one click away  
+
+---
+
+## What’s next: talk to your pet
+
+A voice-shaped door is already on the dashboard — hold to talk, ask why you’re tired, strike a deal for tomorrow’s steps.
+
+Behind it: a planned **Mazed** health-review agent. The data contract is ready. The conversation is coming.
+
+---
+
+## Why people stick
+
+| | |
+|---|---|
+| **Instant** | You’re in the product in one breath — no signup wall |
+| **Honest** | Pet mood comes from a real composite score, not vibes |
+| **Complete** | Every domain in the sample shows up as a card |
+| **Private** | No login, no accounts, nothing to “manage” |
+| **Playful** | Serious data that still feels like a game |
+
+---
+
+## Try it live
+
+<p align="center">
+  <a href="https://health.lumostech.org"><img src="https://img.shields.io/badge/▶_Launch_the_demo-health.lumostech.org-C8F25A?style=for-the-badge&labelColor=0E1116" alt="Launch the demo"></a>
+</p>
+
+1. Open **[health.lumostech.org](https://health.lumostech.org)**  
+2. Connect your watch on the welcome card  
+3. Meet your pet  
+
+Built for people whose wrist tracks everything — and whose brain tracks nothing.
+
+---
+
+<p align="center">
+  <sub>Hackathon-born. Spec-driven. Pet-approved.</sub><br>
+  <a href="https://health.lumostech.org">Launch demo</a> · <a href="SPECS.md">Read the SPECS</a>
+</p>
