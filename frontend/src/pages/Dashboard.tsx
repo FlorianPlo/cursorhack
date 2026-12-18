@@ -4,7 +4,6 @@ import { connectGarmin, disconnect, getConnections, getHealth, getTamagotchi } f
 import { Card } from '../components/Card'
 import { CompilingScreen } from '../components/CompilingScreen'
 import { ConnectCard } from '../components/ConnectCard'
-import { EvolutionCard } from '../components/EvolutionCard'
 import { Header } from '../components/Header'
 import {
   BodyBatteryCard,
@@ -133,9 +132,8 @@ export default function Dashboard() {
         ) : connected ? (
           <div className="grid">
             <Card id="pet" title="Your pet" className="card--pet">
-              <PetCard pet={pet} />
+              <PetCard data={health} pet={pet} />
             </Card>
-            <EvolutionCard data={health} pet={pet} />
             <SleepCard data={health} />
             <StepsCard data={health} />
             <HeartCard data={health} />

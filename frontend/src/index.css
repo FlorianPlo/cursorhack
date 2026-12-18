@@ -519,8 +519,6 @@ code {
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  /* Small cards fill the gap a two-column card leaves in a three-column row. */
-  grid-auto-flow: row dense;
   gap: 16px;
   transition: opacity 0.2s ease;
 }
@@ -981,6 +979,81 @@ code {
 
 .pet-card__dormant-title {
   font-size: 22px;
+}
+
+.pet-button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: 600 13px/1.4 var(--font-body);
+  cursor: pointer;
+}
+
+.pet-button__pet {
+  width: 220px;
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pet-button__hint {
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 4px;
+}
+
+.pet-button:hover {
+  color: var(--text);
+}
+
+.pet-button:hover .pet-button__pet {
+  transform: scale(1.04);
+}
+
+.pet-button:active .pet-button__pet {
+  transform: scale(0.98);
+}
+
+.evolution-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  overflow: auto;
+}
+
+.evolution-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.evolution-dialog__box {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.evolution-dialog .card__head {
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .evolution-dialog[open] {
+    animation: dialog-in 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 
 .evolution {
@@ -1555,8 +1628,7 @@ code {
 /* ---------- Responsive ---------- */
 
 @media (min-width: 680px) {
-  .card--pet,
-  .card--evolution {
+  .card--pet {
     grid-column: span 2;
   }
 

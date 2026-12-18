@@ -57,7 +57,7 @@ A plug-and-play health review service: open the dashboard and it just works — 
 | 3 | Single-page dashboard: cards for every dataset domain | ✅ |
 | 4 | Charts over the 7 days of sample data (no range toggle — 7d is everything) | ✅ |
 | 5 | Tamagotchi: deterministic mood from composite score | ✅ |
-| 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ Evolution card next to the pet card |
+| 5b | Tamagotchi evolution (Lumpi, four forms) | ✅ in the pet card; click the pet for the evolution pop-up |
 | 6 | Docker multi-stage deploy: Node build → nginx + `/sampledata.json` | ✅ |
 | 7 | Real Garmin / accounts / Mazed | ❌ (later) |
 
@@ -163,7 +163,7 @@ Header badge after connect: **Source: Garmin · data until HH:MM** (from `today.
 
 Same composite score as before (weights: Sleep 35%, Activity 25%, Heart 20%, Stress 15%, Other 5%). States: asleep / happy (≥85) / okay (70–84) / tired (50–69) / sick (&lt;50). Computed in `src/score.ts`.
 
-The pet card shows today's mood (`components/Pet.tsx`). The Evolution card next to it (`components/EvolutionCard.tsx`) shows the current form, progress to the next one, all four forms, and a replay of the week.
+The pet card shows Lumpi in its current form with today's mood (`components/Evolution.tsx`). Clicking it opens a pop-up with the current form, progress to the next one, all four forms, and a replay of the week.
 
 ### Evolution (Lumpi)
 

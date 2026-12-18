@@ -1,4 +1,5 @@
-import type { Tamagotchi } from '../types'
+import type { HealthPayload, Tamagotchi } from '../types'
+import { EvolvingPet } from './Evolution'
 import { Pet } from './Pet'
 import { PET_LOOK } from './petLook'
 
@@ -45,7 +46,7 @@ const SUB_LABELS = [
   ['stress', 'Stress'],
 ] as const
 
-export function PetCard({ pet }: { pet: Tamagotchi }) {
+export function PetCard({ data, pet }: { data: HealthPayload; pet: Tamagotchi }) {
   const look = PET_LOOK[pet.state]
   return (
     <div className="pet-card">
@@ -53,7 +54,7 @@ export function PetCard({ pet }: { pet: Tamagotchi }) {
         <div className="speech" aria-live="polite">
           {look.line}
         </div>
-        <Pet state={pet.state} />
+        <EvolvingPet data={data} pet={pet} />
       </div>
 
       <div className="pet-card__stats">
