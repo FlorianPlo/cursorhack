@@ -126,18 +126,45 @@ Built for people whose wrist tracks everything — and whose brain tracks nothin
 
 ## Run it yourself
 
+Requires **Node.js 20+** and npm. All app commands run from `frontend/`.
+
+### Dev server
+
 ```bash
 cd frontend
 npm install
-npm run dev      # http://127.0.0.1:4791
-npm run build    # static site → site/dist/ (nginx)
+npm run dev
 ```
 
+Then open **http://127.0.0.1:4791** — Vite serves the SPA and `/sampledata.json` from `frontend/public/`.
+
+### Production build
+
+```bash
+cd frontend
+npm run build
 ```
-Browser (React + Vite + Chart.js)
-        │  fetch /sampledata.json
+
+Type-checks, then writes the static site to **`site/dist/`** at the repo root (not `frontend/dist`). That folder is what nginx serves.
+
+### Preview the build locally
+
+```bash
+cd frontend
+npm run preview
+```
+
+Open **http://127.0.0.1:4792** to smoke-test `site/dist/` without Docker.
+
+### Deploy (live)
+
+The hosted site is nginx via `compose.yaml` (`./site` → `/var/www`, document root `/var/www/dist`). Build, commit the updated `site/dist/`, push, then on the host: `git pull` and `docker compose restart` (see `uploadToProd.sh`).
+
+```
+cd frontend && npm run build
+        │
         ▼
-nginx  →  site/dist/
+   site/dist/  ──nginx──►  health.lumostech.org
 ```
 
 Product rules, data shape, and acceptance criteria: **[SPECS.md](SPECS.md)**.
