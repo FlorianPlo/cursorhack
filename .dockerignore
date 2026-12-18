@@ -13,3 +13,5 @@ strava_week.json
 frontend/dist
 **/.DS_Store
 **/*.log
+# Tests are for development, the live image does not need them
+**/*.test.ts
