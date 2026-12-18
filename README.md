@@ -1,117 +1,89 @@
 # cursorhack
 
-**Your watch already knows how you slept, moved, and recovered.  
-cursorhack turns that into a dashboard — and a little pet that shows how you’re doing.**
+### Your watch is full of answers.  
+### You just never see them.
 
-Paste a demo Garmin key, wait a moment for the “compiling” ritual, and you’re in. Sleep, steps, heart rate, HRV, stress, body battery, workouts — all from seven days of sample data. No login. No accounts. No backend on the live site.
+Hours of sleep. Steps. Heart rate. Stress. Body battery.  
+Buried in charts you open once, then forget.
 
-**Live demo → [health.lumostech.org](https://health.lumostech.org)**
-
----
-
-## Try it
-
-1. Open the [live site](https://health.lumostech.org) (or run locally below).
-2. Enter **any** API key with 6+ characters.
-3. Watch the pet wake up as the dashboard fills in.
-4. Disconnect anytime to return to the connect card.
-
-The key is theater only — nothing is validated, stored, or used as a real credential.
+**cursorhack** turns that noise into a clear picture of how you’re actually doing — and a tiny pet that wears your health on its face.
 
 ---
 
-## What’s inside
+## Meet your health, face to face
 
-| | |
-|---|---|
-| **Dashboard** | Cards for every domain in the health sample |
-| **Charts** | Full 7-day window (that’s the whole dataset — no range toggle) |
-| **Pet** | Mood from a deterministic health score (`happy` → `sick`, plus asleep) |
-| **Squad & spots** | Mock social teaser + `/squad` page (challenge, map, badges) |
-| **Talk to your pet** | UI shell for a future Mazed health agent |
+Connect your watch. In seconds, your data becomes a living dashboard: sleep, movement, recovery, workouts — all in one place.
 
-Product rules and acceptance criteria live in **[SPECS.md](SPECS.md)**.
+And right in the middle? A tamagotchi that mirrors you.
 
----
+- Slept well and moved? It looks **happy**.
+- Dragging after a rough night? It looks **tired**.
+- Really off? It looks **sick** — so you notice before you ignore it again.
 
-## Stack
-
-```
-Browser (React + Vite + TypeScript + Chart.js)
-        │  fetch /sampledata.json
-        ▼
-nginx  →  site/dist/   (static SPA + JSON)
-```
-
-| Layer | Choice |
-|-------|--------|
-| UI | React 18, Vite, TypeScript, plain CSS |
-| Charts | Chart.js (`react-chartjs-2`) |
-| Data | Static `sampledata.json` (same shape as `lumpi_demo.json`) |
-| State | `sessionStorage` for connect status only |
-| Hosting | nginx via `compose.yaml` |
-
-There is **no `/api`** on production. Scores run in the browser (`frontend/src/score.ts`).
+No jargon wall. No “sync your account and wait.”  
+Just: paste a key → watch the pet wake up → understand your week.
 
 ---
 
-## Run locally
+## Why it feels different
+
+**Instant**  
+Land on the site and you’re already in. No sign-up. No password. No “verify your email.”
+
+**Honest**  
+The pet’s mood isn’t random. It’s a score built from your sleep, activity, heart, and stress — so the cute face is also a real signal.
+
+**Complete**  
+One screen for everything your sample week contains: sleep, steps, heart rate, HRV, stress, body battery, workouts, even that last squat set.
+
+**Social (coming into view)**  
+Challenge your squad. Hunt spots. Collect badges. Health that doesn’t have to be lonely.
+
+**Private by design**  
+No accounts. No login. Nothing to “manage.” Open it, see it, close it.
+
+---
+
+## Try the live demo
+
+### → [health.lumostech.org](https://health.lumostech.org)
+
+1. Open the link  
+2. Enter any key with 6+ characters  
+3. Meet your pet  
+
+That’s it. The key is a demo ritual — not a real login.
+
+---
+
+## What’s next
+
+A health-review agent that can sit next to the pet — ask why you’re tired, strike a deal for tomorrow’s steps, talk recovery in plain language.  
+The dashboard is ready. The conversation is coming.
+
+---
+
+## Built for people who already own a watch
+
+If your wrist tracks everything and your brain tracks nothing — this is for you.
+
+Plug in. See yourself. Keep going.
+
+**[Launch the demo →](https://health.lumostech.org)**
+
+---
+
+<details>
+<summary><strong>For developers</strong> — run it locally</summary>
 
 ```bash
 cd frontend
 npm install
 npm run dev      # http://127.0.0.1:4791
+npm run build    # static site → site/dist/
 ```
 
-```bash
-npm run build    # writes site/dist/ for nginx
-npm run lint
-```
+Stack: React + Vite + TypeScript + Chart.js, served as a static SPA by nginx.  
+Full product & architecture notes: [SPECS.md](SPECS.md).
 
-Deploy: build into `site/dist/`, then serve with Docker Compose (`compose.yaml` mounts `./site` → `/var/www`, nginx roots at `/var/www/dist`).
-
----
-
-## Browser “API”
-
-Thin client helpers in `frontend/src/api.ts` — no server routes.
-
-| Call | What it does |
-|------|----------------|
-| `getConnections` / `connectGarmin` / `disconnect` | Connect status in `sessionStorage`; connect waits ~2s then loads data |
-| `getData` | `fetch('/sampledata.json')`, memory-cached |
-| `getHealth()` | Full cached sample (all 7 days) |
-| `getTamagotchi` | `computeTamagotchi` on that payload |
-
----
-
-## Repo map
-
-```
-cursorhack/
-├── SPECS.md                 Product & architecture source of truth
-├── frontend/                Vite / React app
-│   ├── public/sampledata.json
-│   └── src/
-├── site/dist/               Built static site (nginx document root)
-├── compose.yaml             nginx container
-├── lumpi.html / lumpi.js    Standalone evolution pet demo
-├── live_hr.html / live_hr.js  Web Bluetooth heart-rate sketch
-└── garmin_pull.py           Local Garmin Connect → JSON helper
-```
-
----
-
-## Lab pages (optional)
-
-Not part of the live dashboard, but useful while building the pet and sensors:
-
-- **`lumpi.html`** — four evolution forms (Lump → Lumperator) driven by points
-- **`live_hr.html`** — live BPM from a watch over Bluetooth
-- **`garmin_pull.py`** — pull real Garmin data into JSON for local experiments
-
----
-
-## License & credit
-
-Hackathon / lab project. Specs and deploy notes: [SPECS.md](SPECS.md).
+</details>
