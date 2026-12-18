@@ -829,6 +829,28 @@ code {
   align-self: flex-start;
 }
 
+.talk__prompts {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.talk__prompts summary {
+  color: var(--lime);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.talk__prompts ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-inline-start: 1.25em;
+}
+
+.talk__prompts li::marker {
+  color: var(--muted);
+}
+
 .btn--end {
   background: var(--coral);
   color: var(--on-lime);

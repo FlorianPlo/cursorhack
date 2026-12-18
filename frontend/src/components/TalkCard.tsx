@@ -109,6 +109,16 @@ export function TalkCard({ call, deals, lead, isPlanDue, phone }: TalkCardProps)
         </p>
       )}
 
+      <details className="talk__prompts" open>
+        <summary>Try asking Lumpi</summary>
+        <ul>
+          <li>“Why am I so tired today?”</li>
+          <li>“Can you show me how I slept this week?”</li>
+          <li>“Can I sleep in on Saturday if I walk 2,000 steps today?”</li>
+          <li>“What if I walk 6,000 steps instead?”</li>
+        </ul>
+      </details>
+
       {(state.phase === 'live' || state.turns.length > 0) && <Transcript turns={state.turns} />}
     </Card>
   )
