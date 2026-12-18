@@ -1,36 +1,31 @@
 # cursorhack
 
-Paste your smartwatch API key and get a dashboard that tells you what your data actually means, plus a small pet whose mood follows your health score. An AI health coach (powered by Mazed) is planned next to the pet. See [SPECS.md](SPECS.md) for the full product and architecture spec.
+Paste your smartwatch API key and get a dashboard that tells you what your data actually means, plus a small pet whose mood follows your health score. See [SPECS.md](SPECS.md) for the product and architecture.
 
-**Demo access:** open the app and tap **Continue as demo user** — no password.
+**Live:** https://health.lumostech.org  
+**Demo:** open the app → Connect with any key (6+ characters). No login.
+
+## How it works
+
+Static React SPA. nginx serves the Vite build and `/sampledata.json` (same shape as `lumpi_demo.json`). There is **no `/api` backend** on the live site. Connect state lives in `sessionStorage`; health data is fetched once from `/sampledata.json` and the pet score is computed in the browser (`src/score.ts`).
 
 ## Frontend (`frontend/`)
-
-React 18 + Vite + TypeScript single-page app, plain CSS, charts with Chart.js via `react-chartjs-2`. Two routes: `/login` and `/` (the dashboard). In production FastAPI can serve the built files from `frontend/dist`; the hosted demo uses the small Node API under `frontend/api/` instead.
 
 ```bash
 cd frontend
 npm install
-npm run dev      # http://127.0.0.1:4791 — Vite + local /api middleware
-npm run build    # type-check + static build into frontend/dist
-npm start        # serve dist + /api on http://127.0.0.1:4793
+npm run dev      # http://127.0.0.1:4791 (serves public/sampledata.json)
+npm run build    # writes the static site into site/dist/ for nginx
 npm run lint
 ```
 
-### Data & auth
+Deploy: `npm run build` fills `site/dist/` (including `sampledata.json`). `compose.yaml` mounts `site/` at `/var/www/` and nginx roots at `/var/www/dist`.
 
-All UI data goes through `src/api.ts` (`loginAsDemo`, `logout`, `me`, `getConnections`, `connectGarmin`, `getHealth`, `getTamagotchi`). Components never hold health numbers of their own. Sessions use an httpOnly cookie set by `POST /api/auth/demo`.
+### Browser “API” (`src/api.ts`)
 
-| Call | Endpoint | Response |
-|---|---|---|
-| `loginAsDemo()` | `POST /api/auth/demo` | demo user; sets httpOnly session cookie |
-| `logout()` | `POST /api/auth/logout` | clears session cookie |
-| `me()` | `GET /api/me` | `{username}`; 401 sends the user to `/login` |
-| `getConnections()` | `GET /api/connections` | `{provider, status, last_fetched_at}` |
-| `connectGarmin(key)` | `POST /api/connections/garmin` `{api_key}` | connection once the fetch has finished |
-| `getHealth(range)` | `GET /api/health?range=7d\|30d` | same shape as `lumpi_demo.json` |
-| `getTamagotchi()` | `GET /api/tamagotchi` | `{score, state, sub_scores?}` |
-
-## Static preview (`site/`, `compose.yaml`)
-
-The earlier static preview is served by nginx through `compose.yaml`, which expects an external Docker network named `pangolin`.
+| Call | Behaviour |
+|------|-----------|
+| `getConnections` / `connectGarmin` / `disconnect` | connection status in `sessionStorage`; connect waits ~2 s then loads data |
+| `getData` | `fetch('/sampledata.json')`, memory-cached |
+| `getHealth(range)` | filter cached days for 7d / 30d |
+| `getTamagotchi` | `computeTamagotchi` on the cached payload |
